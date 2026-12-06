@@ -1,0 +1,449 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: eRechnungsAmpel for WooCommerce 1.0.0\n"
+"Report-Msgid-Bugs-To: https://erechnungsampel.de\n"
+"POT-Creation-Date: 2026-12-06 18:55+0000\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%d ms"
+msgstr "%d ms"
+
+msgid "API Base URL"
+msgstr "API-Basis-URL"
+
+msgid "API Connection (eRechnungsAmpel)"
+msgstr "API-Verbindung (eRechnungsAmpel)"
+
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+msgid "API key required:"
+msgstr "API-Schlüssel erforderlich:"
+
+msgid "Account Holder Name"
+msgstr "Kontoinhaber"
+
+msgid "All external API transmissions are strictly opt-in. An XRechnung XML is only attached to emails or offered for customer download after passing official KoSIT validation with zero errors."
+msgstr "Alle Übermittlungen an die API erfolgen nur nach Ihrer Freigabe. Eine XRechnung-XML wird erst nach bestandener Prüfung mit dem offiziellen KoSIT-Validator ohne Fehler an E-Mails angehängt oder im Kundenkonto angeboten."
+
+msgid "Allow logged-in customers to download their KoSIT-verified XRechnung XML from My Account → Orders"
+msgstr "Angemeldeten Kunden den Download der KoSIT-geprüften XRechnung-XML unter „Mein Konto → Bestellungen“ erlauben"
+
+msgid "Apply VAT category E (Exempt) per § 19 UStG (Kleinunternehmerregelung)"
+msgstr "Steuerkategorie E (steuerbefreit) nach § 19 UStG (Kleinunternehmerregelung) anwenden"
+
+msgid "Attach KoSIT-verified XRechnung XML to Customer Completed Order and Customer Invoice emails"
+msgstr "KoSIT-geprüfte XRechnung-XML an die E-Mails „Abgeschlossene Bestellung“ und „Kundenrechnung“ anhängen"
+
+msgid "Automatic Generation"
+msgstr "Automatische Erstellung"
+
+msgid "BIC"
+msgstr "BIC"
+
+msgid "Bank IBAN & BIC (SEPA)"
+msgstr "Bankverbindung IBAN & BIC (SEPA)"
+
+msgid "Buyer"
+msgstr "Käufer"
+
+msgid "Buyer Reference / Leitweg-ID (BT-10)"
+msgstr "Käuferreferenz / Leitweg-ID (BT-10)"
+
+msgid "Buyer Reference / Leitweg-ID (optional, for E-Invoice)"
+msgstr "Käuferreferenz / Leitweg-ID (optional, für E-Rechnung)"
+
+msgid "Buyer VAT ID / USt-IdNr. (BT-48)"
+msgstr "USt-IdNr. des Käufers (BT-48)"
+
+msgid "Cannot create an XRechnung XML because the order contains no line items."
+msgstr "Für diese Bestellung kann keine XRechnung-XML erstellt werden, da keine Positionen enthalten sind."
+
+msgid "Checkout B2B / B2G Fields"
+msgstr "B2B-/B2G-Felder im Checkout"
+
+msgid "City"
+msgstr "Ort"
+
+msgid "City (BT-37)"
+msgstr "Ort (BT-37)"
+
+msgid "Commercial Register Note (REG)"
+msgstr "Handelsregister-Angabe (REG)"
+
+msgid "Company / Seller Name (BT-27)"
+msgstr "Firmenname / Verkäufer (BT-27)"
+
+msgid "Configure your API key in %1$seRechnungsAmpel Settings%2$s to validate orders with KoSIT."
+msgstr "Hinterlegen Sie Ihren API-Schlüssel in den %1$seRechnungsAmpel-Einstellungen%2$s, um Bestellungen mit der KoSIT-Prüfung zu validieren."
+
+msgid "Connected — Plan: %1$s · Balance: %2$s credits (Validate: %3$s, PDF: %4$s)"
+msgstr "Verbunden — Tarif: %1$s · Guthaben: %2$s Credits (Prüfung: %3$s, PDF: %4$s)"
+
+msgid "Connection Check"
+msgstr "Verbindungstest"
+
+msgid "Contact Email (BT-43 / BR-DE-7)"
+msgstr "Kontakt-E-Mail (BT-43 / BR-DE-7)"
+
+msgid "Contact Person (BG-6 / BR-DE-5)"
+msgstr "Ansprechperson (BG-6 / BR-DE-5)"
+
+msgid "Contact Person Name (BG-6 / BR-DE-5)"
+msgstr "Name der Ansprechperson (BG-6 / BR-DE-5)"
+
+msgid "Contact Phone (BT-42 / BR-DE-6)"
+msgstr "Kontakt-Telefon (BT-42 / BR-DE-6)"
+
+msgid "Could not create the protected eRechnungsAmpel uploads directory."
+msgstr "Das geschützte eRechnungsAmpel-Upload-Verzeichnis konnte nicht erstellt werden."
+
+msgid "Could not read the stored XRechnung XML file."
+msgstr "Die gespeicherte XRechnung-XML-Datei konnte nicht gelesen werden."
+
+msgid "Could not read the uploaded file."
+msgstr "Die hochgeladene Datei konnte nicht gelesen werden."
+
+msgid "Could not save the XRechnung XML file to the uploads directory."
+msgstr "Die XRechnung-XML-Datei konnte nicht im Upload-Verzeichnis gespeichert werden."
+
+msgid "Country Code"
+msgstr "Ländercode"
+
+msgid "Country Code (BT-40)"
+msgstr "Ländercode (BT-40)"
+
+msgid "Create a Pro API key in your %1$seRechnungsAmpel Dashboard%2$s. Invoice data is processed in Frankfurt and deleted within 30 minutes."
+msgstr "Erstellen Sie einen Pro-API-Schlüssel in Ihrem %1$seRechnungsAmpel-Dashboard%2$s. Rechnungsdaten werden auf einem Server in Frankfurt verarbeitet und nach spätestens 30 Minuten gelöscht."
+
+msgid "Customer Email Attachment"
+msgstr "Anhang in Kunden-E-Mails"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Download Readable PDF"
+msgstr "Lesbares PDF herunterladen"
+
+msgid "Download XRechnung XML"
+msgstr "XRechnung-XML herunterladen"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "E-Invoice"
+msgstr "E-Rechnung"
+
+msgid "Electronic Address (BT-34)"
+msgstr "Elektronische Adresse (BT-34)"
+
+msgid "Electronic Address / Email (BT-34)"
+msgstr "Elektronische Adresse / E-Mail (BT-34)"
+
+msgid "Email address used for the mandatory XRechnung 3.0 seller electronic address (scheme EM)."
+msgstr "E-Mail-Adresse für die in XRechnung 3.0 vorgeschriebene elektronische Verkäuferadresse (Schema EM)."
+
+msgid "English"
+msgstr "Englisch"
+
+msgid "Enter your eRechnungsAmpel Pro API key in the Settings tab to validate invoices with the official KoSIT validator."
+msgstr "Hinterlegen Sie Ihren eRechnungsAmpel-Pro-API-Schlüssel im Reiter „Einstellungen“, um Rechnungen mit dem offiziellen KoSIT-Validator zu prüfen."
+
+msgid "Failed to serialize XRechnung XML document."
+msgstr "Die XRechnung-XML-Datei konnte nicht erzeugt werden."
+
+msgid "Field"
+msgstr "Feld"
+
+msgid "Findings (%d)"
+msgstr "Meldungen (%d)"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Format validation only — no tax advice. Tax rates and exemptions remain the responsibility of your business and tax advisor."
+msgstr "Dieses Plugin prüft ausschließlich das Format — keine steuerliche Beratung. Steuersatz und Steuerbefreiung legen Sie mit Ihrer Steuerberatung fest."
+
+msgid "Generate & Validate XRechnung"
+msgstr "XRechnung erzeugen & prüfen"
+
+msgid "Generate and validate XRechnung automatically when an order is marked Completed (consumes 1 validation credit per order)"
+msgstr "XRechnung automatisch erzeugen und mit KoSIT prüfen, sobald eine Bestellung als „Abgeschlossen“ markiert wird (verbraucht 1 Credit pro Bestellung)"
+
+msgid "Generating XRechnung and validating with KoSIT…"
+msgstr "XRechnung wird erzeugt und mit KoSIT geprüft…"
+
+msgid "German (Deutsch)"
+msgstr "Deutsch"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Green (KoSIT Valid)"
+msgstr "Grün (KoSIT bestanden)"
+
+msgid "Green (Valid)"
+msgstr "Grün (gültig)"
+
+msgid "Green — Passed official KoSIT validation"
+msgstr "Grün — Offizielle KoSIT-Prüfung bestanden"
+
+msgid "Gross Total"
+msgstr "Bruttobetrag"
+
+msgid "IBAN"
+msgstr "IBAN"
+
+msgid "Incomplete seller profile for XRechnung generation:"
+msgstr "Unvollständige Verkäuferangaben für XRechnung:"
+
+msgid "Insufficient permissions."
+msgstr "Unzureichende Berechtigungen."
+
+msgid "Invalid uploaded file."
+msgstr "Ungültige Upload-Datei."
+
+msgid "Invoice Number"
+msgstr "Rechnungsnummer"
+
+msgid "Invoice Number Prefix & Payment Terms"
+msgstr "Rechnungsnummer-Präfix & Zahlungsziel"
+
+msgid "Invoice Summary"
+msgstr "Rechnungsübersicht"
+
+msgid "Invoice file (XML or PDF)"
+msgstr "Rechnungsdatei (XML oder PDF)"
+
+msgid "Invoice prefix"
+msgstr "Rechnungspräfix"
+
+msgid "Issue Date"
+msgstr "Rechnungsdatum"
+
+msgid "KoSIT Rules"
+msgstr "KoSIT-Regelwerk"
+
+msgid "Missing mandatory XRechnung seller details: %s. Please complete them in eRechnungsAmpel Settings."
+msgstr "Fehlende Pflichtangaben des Verkäufers für XRechnung: %s. Bitte ergänzen Sie diese in den eRechnungsAmpel-Einstellungen."
+
+msgid "My Account Download"
+msgstr "Download in „Mein Konto“"
+
+msgid "Network error while contacting WordPress. Please try again."
+msgstr "Netzwerkfehler bei der Verbindung zu WordPress. Bitte versuchen Sie es erneut."
+
+msgid "No eRechnungsAmpel API key configured. Please enter your Pro API key in the plugin settings."
+msgstr "Kein eRechnungsAmpel-API-Schlüssel hinterlegt. Bitte tragen Sie Ihren Pro-API-Schlüssel in den Plugin-Einstellungen ein."
+
+msgid "No errors or warnings. The invoice meets all checked EN 16931 / XRechnung rules."
+msgstr "Keine Fehler oder Warnungen. Ihre Rechnung erfüllt alle geprüften Regeln der Norm EN 16931 / XRechnung."
+
+msgid "Not validated yet"
+msgstr "Noch nicht geprüft"
+
+msgid "Official KoSIT validation (EN 16931 / XRechnung 3.0 / ZUGFeRD) and readable PDF rendering."
+msgstr "Offizielle KoSIT-Prüfung (EN 16931 / XRechnung 3.0 / ZUGFeRD) und lesbare PDF-Darstellung."
+
+msgid "Open Settings"
+msgstr "Einstellungen öffnen"
+
+msgid "Order not found."
+msgstr "Bestellung nicht gefunden."
+
+msgid "Payment terms in days"
+msgstr "Zahlungsziel in Tagen"
+
+msgid "Please choose an XRechnung XML or ZUGFeRD/Factur-X PDF file."
+msgstr "Bitte wählen Sie eine XRechnung-XML- oder ZUGFeRD-/Factur-X-PDF-Datei aus."
+
+msgid "Postcode"
+msgstr "PLZ"
+
+msgid "Postcode & City (BT-38 / BT-37)"
+msgstr "PLZ & Ort (BT-38 / BT-37)"
+
+msgid "Postcode (BT-38)"
+msgstr "Postleitzahl (BT-38)"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Red (Errors)"
+msgstr "Rot (Fehler)"
+
+msgid "Red — Failed official KoSIT validation"
+msgstr "Rot — Offizielle KoSIT-Prüfung nicht bestanden"
+
+msgid "Remove stored API key"
+msgstr "Gespeicherten API-Schlüssel entfernen"
+
+msgid "Render Readable PDF"
+msgstr "Lesbares PDF erstellen"
+
+msgid "Report & PDF Language"
+msgstr "Sprache für Bericht & PDF"
+
+msgid "Required by German XRechnung 3.0 rules (BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7, BR-DE-16, BT-34) when generating XRechnung XML from WooCommerce orders."
+msgstr "Erforderlich nach den deutschen XRechnung-3.0-Regeln (BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7, BR-DE-16, BT-34) beim Erzeugen von XRechnung-XML aus WooCommerce-Bestellungen."
+
+msgid "Rule"
+msgstr "Regel"
+
+msgid "Rule guide on erechnungsampel.de"
+msgstr "Regelerklärung auf erechnungsampel.de"
+
+msgid "Save Settings"
+msgstr "Einstellungen speichern"
+
+msgid "Saved key: %s. Leave blank to keep the existing key."
+msgstr "Gespeicherter Schlüssel: %s. Leer lassen, um den vorhandenen Schlüssel beizubehalten."
+
+msgid "Seller"
+msgstr "Verkäufer"
+
+msgid "Seller Details for XRechnung 3.0 (EN 16931)"
+msgstr "Verkäuferangaben für XRechnung 3.0 (EN 16931)"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+msgid "Severity"
+msgstr "Schweregrad"
+
+msgid "Show optional Buyer Reference / Leitweg-ID (BT-10) and VAT ID fields on classic checkout"
+msgstr "Optionale Felder für Käuferreferenz / Leitweg-ID (BT-10) und USt-IdNr. im klassischen Checkout anzeigen"
+
+msgid "Small Business Exemption (§ 19 UStG)"
+msgstr "Kleinunternehmerregelung (§ 19 UStG)"
+
+msgid "Street Address (BT-35)"
+msgstr "Straße und Hausnummer (BT-35)"
+
+msgid "Tax Number / Steuernummer (BT-32)"
+msgstr "Steuernummer (BT-32)"
+
+msgid "Test Connection"
+msgstr "Verbindung testen"
+
+msgid "Testing connection…"
+msgstr "Verbindung wird geprüft…"
+
+msgid "The API did not return a valid PDF document."
+msgstr "Die API hat kein gültiges PDF-Dokument zurückgegeben."
+
+msgid "The file exceeds the 10 MiB API limit."
+msgstr "Die Datei überschreitet das API-Limit von 10 MiB."
+
+msgid "The file is empty."
+msgstr "Die Datei ist leer."
+
+msgid "The file upload failed. Please check the file size (max. 10 MiB) and try again."
+msgstr "Der Datei-Upload ist fehlgeschlagen. Bitte prüfen Sie die Dateigröße (max. 10 MiB) und versuchen Sie es erneut."
+
+msgid "The stored XRechnung XML file could not be found."
+msgstr "Die gespeicherte XRechnung-XML-Datei wurde nicht gefunden."
+
+msgid "This order does not have a KoSIT-verified XRechnung XML."
+msgstr "Für diese Bestellung liegt keine KoSIT-geprüfte XRechnung-XML vor."
+
+msgid "Unexpected response format from the eRechnungsAmpel API."
+msgstr "Unerwartetes Antwortformat der eRechnungsAmpel-API."
+
+msgid "Unsupported file format. Please upload an XRechnung XML or ZUGFeRD/Factur-X PDF file."
+msgstr "Nicht unterstütztes Dateiformat. Bitte laden Sie eine XRechnung-XML- oder ZUGFeRD-/Factur-X-PDF-Datei hoch."
+
+msgid "Upload any incoming or outgoing XRechnung XML or ZUGFeRD/Factur-X PDF (up to 10 MiB). The file is sent to api.erechnungsampel.de in Frankfurt, checked with the official KoSIT validator, and deleted within 30 minutes."
+msgstr "Laden Sie eine eingehende oder ausgehende XRechnung-XML oder ZUGFeRD-/Factur-X-PDF hoch (max. 10 MiB). Die Datei wird an api.erechnungsampel.de in Frankfurt gesendet, mit dem offiziellen KoSIT-Validator geprüft und spätestens nach 30 Minuten gelöscht."
+
+msgid "VAT ID (USt-IdNr., BT-31) or Tax Number (Steuernummer, BT-32)"
+msgstr "USt-IdNr. (BT-31) oder Steuernummer (BT-32)"
+
+msgid "VAT ID / USt-IdNr. (BT-31)"
+msgstr "USt-IdNr. (BT-31)"
+
+msgid "VAT ID / USt-IdNr. (optional, for B2B E-Invoice)"
+msgstr "USt-IdNr. (optional, für B2B-E-Rechnung)"
+
+msgid "Validate & PDF"
+msgstr "Prüfen & PDF"
+
+msgid "Validate E-Invoice"
+msgstr "E-Rechnung prüfen"
+
+msgid "Validate XRechnung or ZUGFeRD / Factur-X"
+msgstr "XRechnung oder ZUGFeRD / Factur-X prüfen"
+
+msgid "Validate with KoSIT"
+msgstr "Mit KoSIT prüfen"
+
+msgid "WooCommerce Automation (Opt-in)"
+msgstr "WooCommerce-Automatisierung (Opt-in)"
+
+msgid "WordPress filesystem API is unavailable."
+msgstr "Die WordPress-Dateisystem-API ist nicht verfügbar."
+
+msgid "XRechnung XML"
+msgstr "XRechnung-XML"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Yellow (Warnings)"
+msgstr "Gelb (Warnungen)"
+
+msgid "Yellow — Valid with warnings"
+msgstr "Gelb — Gültig mit Warnungen"
+
+msgid "You do not have permission to download this invoice."
+msgstr "Sie haben keine Berechtigung, diese Rechnung herunterzuladen."
+
+msgid "You do not have permission to perform this action."
+msgstr "Sie haben keine Berechtigung für diese Aktion."
+
+msgid "You do not have permission to render this PDF."
+msgstr "Sie haben keine Berechtigung, dieses PDF zu erstellen."
+
+msgid "You do not have sufficient permissions to access this page."
+msgstr "Sie haben keine ausreichende Berechtigung für diese Seite."
+
+msgid "Your tax advisor determines whether § 19 UStG applies to your business."
+msgstr "Ob § 19 UStG für Ihr Unternehmen gilt, klären Sie bitte mit Ihrer Steuerberatung."
+
+msgid "days"
+msgstr "Tage"
+
+msgid "e.g. 04011000-1234512345-06 or PO number"
+msgstr "z. B. 04011000-1234512345-06 oder Bestellnummer"
+
+msgid "eRechnungsAmpel"
+msgstr "eRechnungsAmpel"
+
+msgid "eRechnungsAmpel API returned HTTP %d."
+msgstr "Die eRechnungsAmpel-API antwortete mit HTTP %d."
+
+msgid "eRechnungsAmpel for WooCommerce"
+msgstr "eRechnungsAmpel für WooCommerce"
+
+msgid "eRechnungsAmpel navigation"
+msgstr "eRechnungsAmpel-Navigation"
+
+msgid "eRechnungsAmpel — XRechnung 3.0"
+msgstr "eRechnungsAmpel — XRechnung 3.0"
+
+msgid "eRechnungsAmpel: XRechnung 3.0 XML validated by KoSIT (%1$s · %2$s)."
+msgstr "eRechnungsAmpel: XRechnung-3.0-XML mit KoSIT geprüft (%1$s · %2$s)."
+
+msgid "eRechnungsAmpel: XRechnung validation FAILED (RED, %d finding(s)). XML was not attached."
+msgstr "eRechnungsAmpel: XRechnung-Prüfung NICHT BESTANDEN (ROT, %d Meldung(en)). Die XML-Datei wurde nicht angehängt."
+

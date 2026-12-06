@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  php-lint-and-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ['8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: dom, json, xml
+      - name: PHP syntax lint
+        run: |
+          find . -maxdepth 3 -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
+      - name: Run unit tests
+        run: php tests/run-tests.php
+
+  build-dist-zip:
+    runs-on: ubuntu-latest
+    needs: php-lint-and-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build clean WordPress.org ZIP
+        run: bash scripts/build-zip.sh
+      - name: Verify no dev files in ZIP
+        run: |
+          ! unzip -l dist/erechnungsampel-for-woocommerce.zip | grep -E "(\.git|tests/|composer\.json|phpunit\.xml|wordpress-org-assets|scripts/)"

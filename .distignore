@@ -1,0 +1,15 @@
+.git
+.gitignore
+.distignore
+.github
+tests
+wordpress-org-assets
+scripts
+dist
+composer.json
+composer.lock
+phpunit.xml.dist
+README.md
+vendor
+node_modules
+*.zip
