@@ -43,21 +43,32 @@ class WooCommerce_Integration {
 		add_action( 'add_meta_boxes', array( $this, 'register_order_meta_box' ) );
 		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'save_order_b2b_fields' ), 20, 2 );
 
-		// Traffic Light column on HPOS orders list AND legacy shop_order list.
+		// Traffic Light column and Bulk Actions on HPOS orders list AND legacy shop_order list.
 		add_filter( 'manage_woocommerce_page_wc-orders_columns', array( $this, 'add_orders_column' ) );
 		add_action( 'manage_woocommerce_page_wc-orders_custom_column', array( $this, 'render_hpos_orders_column' ), 10, 2 );
 		add_filter( 'manage_edit-shop_order_columns', array( $this, 'add_orders_column' ) );
 		add_action( 'manage_shop_order_posts_custom_column', array( $this, 'render_legacy_orders_column' ), 10, 2 );
+
+		add_filter( 'bulk_actions-woocommerce_page_wc-orders', array( $this, 'register_bulk_action' ) );
+		add_filter( 'handle_bulk_actions-woocommerce_page_wc-orders', array( $this, 'handle_bulk_action' ), 10, 3 );
+		add_filter( 'bulk_actions-edit-shop_order', array( $this, 'register_bulk_action' ) );
+		add_filter( 'handle_bulk_actions-edit-shop_order', array( $this, 'handle_bulk_action' ), 10, 3 );
+		add_action( 'admin_notices', array( $this, 'render_bulk_action_notice' ) );
 
 		// Admin AJAX + authenticated download handlers.
 		add_action( 'wp_ajax_erechnungsampel_wc_generate_order', array( $this, 'ajax_generate_and_validate_order' ) );
 		add_action( 'admin_post_erechnungsampel_wc_download_xml', array( $this, 'handle_download_xml' ) );
 		add_action( 'admin_post_erechnungsampel_wc_download_pdf', array( $this, 'handle_download_pdf' ) );
 
-		// Opt-in Classic Checkout B2B/B2G fields.
+		// Opt-in Classic Checkout & WooCommerce Block Checkout B2B/B2G fields.
 		if ( Settings::get( 'enable_checkout_fields', false ) ) {
 			add_filter( 'woocommerce_checkout_fields', array( $this, 'add_checkout_fields' ) );
 			add_action( 'woocommerce_checkout_create_order', array( $this, 'save_checkout_fields' ), 20, 2 );
+			if ( did_action( 'woocommerce_init' ) ) {
+				$this->register_block_checkout_fields();
+			} else {
+				add_action( 'woocommerce_init', array( $this, 'register_block_checkout_fields' ) );
+			}
 		}
 
 		// Opt-in auto-generate on completed order.
@@ -125,8 +136,14 @@ class WooCommerce_Integration {
 			$violations = array();
 		}
 
-		$buyer_ref = (string) $order->get_meta( self::META_BUYER_REFERENCE, true );
-		$buyer_vat = (string) $order->get_meta( self::META_BUYER_VAT_ID, true );
+		$buyer_ref = trim( (string) $order->get_meta( self::META_BUYER_REFERENCE, true ) );
+		if ( '' === $buyer_ref ) {
+			$buyer_ref = trim( (string) $order->get_meta( '_wc_other/erechnungsampel/buyer-reference', true ) );
+		}
+		$buyer_vat = trim( (string) $order->get_meta( self::META_BUYER_VAT_ID, true ) );
+		if ( '' === $buyer_vat ) {
+			$buyer_vat = trim( (string) $order->get_meta( '_wc_other/erechnungsampel/buyer-vat-id', true ) );
+		}
 		$has_xml   = '' !== $xml_file && '' !== File_Storage::resolve_path( $xml_file );
 		$has_key   = Settings::has_api_key();
 
@@ -257,13 +274,14 @@ class WooCommerce_Integration {
 		if ( isset( $_POST['erechnungsampel_wc_buyer_reference'] ) ) {
 			$wc_order->update_meta_data(
 				self::META_BUYER_REFERENCE,
-				sanitize_text_field( wp_unslash( $_POST['erechnungsampel_wc_buyer_reference'] ) )
+				trim( sanitize_text_field( wp_unslash( $_POST['erechnungsampel_wc_buyer_reference'] ) ) )
 			);
 		}
 		if ( isset( $_POST['erechnungsampel_wc_buyer_vat_id'] ) ) {
+			$raw_vat = sanitize_text_field( wp_unslash( $_POST['erechnungsampel_wc_buyer_vat_id'] ) );
 			$wc_order->update_meta_data(
 				self::META_BUYER_VAT_ID,
-				sanitize_text_field( wp_unslash( $_POST['erechnungsampel_wc_buyer_vat_id'] ) )
+				strtoupper( preg_replace( '/\s+/', '', $raw_vat ) ?? '' )
 			);
 		}
 		$wc_order->save();
@@ -351,13 +369,14 @@ class WooCommerce_Integration {
 		if ( isset( $_POST['buyer_reference'] ) ) {
 			$order->update_meta_data(
 				self::META_BUYER_REFERENCE,
-				sanitize_text_field( wp_unslash( $_POST['buyer_reference'] ) )
+				trim( sanitize_text_field( wp_unslash( $_POST['buyer_reference'] ) ) )
 			);
 		}
 		if ( isset( $_POST['buyer_vat_id'] ) ) {
+			$raw_vat = sanitize_text_field( wp_unslash( $_POST['buyer_vat_id'] ) );
 			$order->update_meta_data(
 				self::META_BUYER_VAT_ID,
-				sanitize_text_field( wp_unslash( $_POST['buyer_vat_id'] ) )
+				strtoupper( preg_replace( '/\s+/', '', $raw_vat ) ?? '' )
 			);
 		}
 		$order->save();
@@ -407,7 +426,7 @@ class WooCommerce_Integration {
 	 */
 	public function generate_and_validate_order( \WC_Order $order ) {
 		$settings = Settings::get_all();
-		$missing  = Settings::missing_seller_fields( $settings );
+		$missing = Settings::missing_seller_fields( $settings );
 		if ( ! empty( $missing ) ) {
 			return new \WP_Error(
 				'erechnungsampel_incomplete_seller',
@@ -415,6 +434,18 @@ class WooCommerce_Integration {
 					/* translators: %s: comma-separated list of missing required seller settings fields. */
 					__( 'Missing mandatory XRechnung seller details: %s. Please complete them in eRechnungsAmpel Settings.', 'erechnungsampel-for-woocommerce' ),
 					implode( ', ', $missing )
+				)
+			);
+		}
+
+		$missing_buyer = XRechnung_Builder::missing_buyer_fields( $order );
+		if ( ! empty( $missing_buyer ) ) {
+			return new \WP_Error(
+				'erechnungsampel_incomplete_buyer',
+				sprintf(
+					/* translators: %s: comma-separated list of missing customer billing address fields. */
+					__( 'Missing mandatory XRechnung buyer billing fields on this order: %s. Complete the billing address before validating (0 credits consumed).', 'erechnungsampel-for-woocommerce' ),
+					implode( ', ', $missing_buyer )
 				)
 			);
 		}
@@ -685,11 +716,186 @@ class WooCommerce_Integration {
 			);
 		}
 		if ( ! empty( $data['erechnungsampel_wc_buyer_vat_id'] ) ) {
+			$raw_vat = sanitize_text_field( (string) $data['erechnungsampel_wc_buyer_vat_id'] );
 			$order->update_meta_data(
 				self::META_BUYER_VAT_ID,
-				sanitize_text_field( (string) $data['erechnungsampel_wc_buyer_vat_id'] )
+				strtoupper( preg_replace( '/\s+/', '', $raw_vat ) ?? '' )
 			);
 		}
+	}
+
+	/**
+	 * Registers optional B2B/B2G fields on WooCommerce Block Checkout (WooCommerce 8.9+).
+	 *
+	 * @return void
+	 */
+	public function register_block_checkout_fields(): void {
+		if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
+			return;
+		}
+
+		woocommerce_register_additional_checkout_field(
+			array(
+				'id'                => 'erechnungsampel/buyer-reference',
+				'label'             => __( 'Buyer Reference / Leitweg-ID (E-Invoice)', 'erechnungsampel-for-woocommerce' ),
+				'optionalLabel'     => __( 'Buyer Reference / Leitweg-ID (optional, for E-Invoice)', 'erechnungsampel-for-woocommerce' ),
+				'location'          => 'order',
+				'type'              => 'text',
+				'required'          => false,
+				'sanitize_callback' => static function ( $value ): string {
+					return trim( sanitize_text_field( (string) $value ) );
+				},
+			)
+		);
+
+		woocommerce_register_additional_checkout_field(
+			array(
+				'id'                => 'erechnungsampel/buyer-vat-id',
+				'label'             => __( 'VAT ID / USt-IdNr. (B2B E-Invoice)', 'erechnungsampel-for-woocommerce' ),
+				'optionalLabel'     => __( 'VAT ID / USt-IdNr. (optional, for B2B E-Invoice)', 'erechnungsampel-for-woocommerce' ),
+				'location'          => 'order',
+				'type'              => 'text',
+				'required'          => false,
+				'sanitize_callback' => static function ( $value ): string {
+					return strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) $value ) ) ?? '' );
+				},
+			)
+		);
+	}
+
+	/**
+	 * Registers the Bulk Action on HPOS and legacy WooCommerce Orders tables.
+	 *
+	 * @param array<string, string> $actions Existing bulk actions.
+	 * @return array<string, string>
+	 */
+	public function register_bulk_action( array $actions ): array {
+		$actions['erechnungsampel_generate_xrechnung'] = __( 'Generate & Validate XRechnung (KoSIT)', 'erechnungsampel-for-woocommerce' );
+		return $actions;
+	}
+
+	/**
+	 * Executes the Bulk Action for up to 20 selected orders per batch, skipping already valid ones.
+	 *
+	 * @param string           $redirect_to Redirect URL.
+	 * @param string           $action      Selected bulk action key.
+	 * @param array<int, int>  $order_ids   Selected order IDs.
+	 * @return string
+	 */
+	public function handle_bulk_action( string $redirect_to, string $action, array $order_ids ): string {
+		if ( 'erechnungsampel_generate_xrechnung' !== $action ) {
+			return $redirect_to;
+		}
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return $redirect_to;
+		}
+
+		$nonce = wp_create_nonce( 'erechnungsampel_wc_bulk_notice' );
+
+		if ( ! Settings::has_api_key() ) {
+			return add_query_arg(
+				array(
+					'era_bulk_err'   => 'missing_key',
+					'era_bulk_nonce' => $nonce,
+				),
+				$redirect_to
+			);
+		}
+
+		if ( ! empty( Settings::missing_seller_fields() ) ) {
+			return add_query_arg(
+				array(
+					'era_bulk_err'   => 'incomplete_seller',
+					'era_bulk_nonce' => $nonce,
+				),
+				$redirect_to
+			);
+		}
+
+		$batch    = array_slice( array_map( 'absint', $order_ids ), 0, 20 );
+		$capped   = max( 0, count( $order_ids ) - count( $batch ) );
+		$ok_count = 0;
+		$fail     = 0;
+		$skipped  = 0;
+
+		foreach ( $batch as $oid ) {
+			$order = wc_get_order( $oid );
+			if ( ! ( $order instanceof \WC_Order ) ) {
+				continue;
+			}
+			$existing = sanitize_key( (string) $order->get_meta( self::META_TRAFFIC_LIGHT, true ) );
+			if ( in_array( $existing, array( 'green', 'yellow' ), true ) ) {
+				++$skipped;
+				continue;
+			}
+			$res = $this->generate_and_validate_order( $order );
+			if ( is_wp_error( $res ) || ! in_array( (string) ( $res['traffic_light'] ?? '' ), array( 'green', 'yellow' ), true ) ) {
+				++$fail;
+			} else {
+				++$ok_count;
+			}
+		}
+
+		return add_query_arg(
+			array(
+				'era_bulk_ok'    => $ok_count,
+				'era_bulk_fail'  => $fail,
+				'era_bulk_skip'  => $skipped,
+				'era_bulk_cap'   => $capped,
+				'era_bulk_nonce' => $nonce,
+			),
+			$redirect_to
+		);
+	}
+
+	/**
+	 * Renders a dismissible summary notice after running the Orders bulk validation action.
+	 *
+	 * @return void
+	 */
+	public function render_bulk_action_notice(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) || empty( $_GET['era_bulk_nonce'] ) ) {
+			return;
+		}
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['era_bulk_nonce'] ) ), 'erechnungsampel_wc_bulk_notice' ) ) {
+			return;
+		}
+
+		if ( isset( $_GET['era_bulk_err'] ) ) {
+			$err = sanitize_key( wp_unslash( $_GET['era_bulk_err'] ) );
+			$msg = ( 'missing_key' === $err )
+				? __( 'eRechnungsAmpel: Please enter an API key in Settings before running bulk validation.', 'erechnungsampel-for-woocommerce' )
+				: __( 'eRechnungsAmpel: Complete your mandatory EN 16931 seller details in Settings before running bulk validation.', 'erechnungsampel-for-woocommerce' );
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
+			return;
+		}
+
+		if ( ! isset( $_GET['era_bulk_ok'] ) ) {
+			return;
+		}
+
+		$ok     = absint( $_GET['era_bulk_ok'] );
+		$fail   = isset( $_GET['era_bulk_fail'] ) ? absint( $_GET['era_bulk_fail'] ) : 0;
+		$skip   = isset( $_GET['era_bulk_skip'] ) ? absint( $_GET['era_bulk_skip'] ) : 0;
+		$capped = isset( $_GET['era_bulk_cap'] ) ? absint( $_GET['era_bulk_cap'] ) : 0;
+
+		$type = ( $fail > 0 ) ? 'warning' : 'success';
+		$msg  = sprintf(
+			/* translators: 1: count of valid orders, 2: count of failed orders, 3: count of skipped orders. */
+			__( 'eRechnungsAmpel bulk validation complete: %1$d valid (KoSIT), %2$d failed (inspect order details), %3$d skipped (already valid).', 'erechnungsampel-for-woocommerce' ),
+			$ok,
+			$fail,
+			$skip
+		);
+		if ( $capped > 0 ) {
+			$msg .= ' ' . sprintf(
+				/* translators: %d: count of remaining unselected/capped orders. */
+				__( 'Batch limit is 20 orders per run (%d additional order(s) not processed yet).', 'erechnungsampel-for-woocommerce' ),
+				$capped
+			);
+		}
+
+		echo '<div class="notice notice-' . esc_attr( $type ) . ' is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
 
 	/**

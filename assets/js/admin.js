@@ -15,6 +15,58 @@
 			.replace('%4$s', args[3]);
 	}
 
+	function capitalizePlan(plan) {
+		var s = String(plan || 'free').trim();
+		return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Free';
+	}
+
+	// 0. Validate & PDF tab: Drag & drop + selected file feedback.
+	var dropzone = document.getElementById('era-dropzone');
+	var fileInput = document.getElementById('era-invoice-file');
+	var fileSelected = document.getElementById('era-file-selected');
+	function showSelectedFile(file) {
+		if (!fileSelected) {
+			return;
+		}
+		if (!file) {
+			fileSelected.textContent = '';
+			return;
+		}
+		var kb = Math.max(1, Math.round(file.size / 1024));
+		fileSelected.textContent = cfg.i18n.selectedFile
+			? cfg.i18n.selectedFile.replace('%1$s', file.name).replace('%2$s', String(kb))
+			: file.name;
+	}
+	if (fileInput) {
+		fileInput.addEventListener('change', function () {
+			showSelectedFile(fileInput.files && fileInput.files[0] ? fileInput.files[0] : null);
+		});
+	}
+	if (dropzone && fileInput && !fileInput.disabled) {
+		['dragenter', 'dragover'].forEach(function (evName) {
+			dropzone.addEventListener(evName, function (ev) {
+				ev.preventDefault();
+				dropzone.classList.add('is-dragover');
+			});
+		});
+		['dragleave', 'drop'].forEach(function (evName) {
+			dropzone.addEventListener(evName, function (ev) {
+				ev.preventDefault();
+				dropzone.classList.remove('is-dragover');
+			});
+		});
+		dropzone.addEventListener('drop', function (ev) {
+			if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+				try {
+					fileInput.files = ev.dataTransfer.files;
+					showSelectedFile(ev.dataTransfer.files[0]);
+				} catch (e) {
+					// Fallback: user can still use the native file input.
+				}
+			}
+		});
+	}
+
 	// 1. Settings screen: Connection Test button.
 	var testBtn = document.getElementById('era-test-connection');
 	var testOut = document.getElementById('era-test-result');
@@ -48,13 +100,31 @@
 				})
 				.then(function (json) {
 					if (json && json.success && json.data) {
+						var planLabel = capitalizePlan(json.data.plan);
 						testOut.className = 'era-test-result is-ok';
 						testOut.textContent = formatTemplate(cfg.i18n.creditsTemplate, [
-							String(json.data.plan || 'Pro'),
+							planLabel,
 							String(json.data.credits),
 							String(json.data.tariffs ? json.data.tariffs.validate : 1),
 							String(json.data.tariffs ? json.data.tariffs.visualize : 1),
 						]);
+						var pill = document.getElementById('era-header-pill');
+						if (pill && cfg.i18n.pillTemplate) {
+							pill.className = 'era-hero-pill era-hero-pill-connected';
+							pill.textContent = '';
+							var dot = document.createElement('span');
+							dot.className = 'era-dot';
+							dot.setAttribute('aria-hidden', 'true');
+							pill.appendChild(dot);
+							pill.appendChild(
+								document.createTextNode(
+									' ' +
+										cfg.i18n.pillTemplate
+											.replace('%1$s', planLabel)
+											.replace('%2$s', String(json.data.credits))
+								)
+							);
+						}
 					} else {
 						testOut.className = 'era-test-result is-error';
 						testOut.textContent =

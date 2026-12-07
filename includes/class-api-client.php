@@ -275,6 +275,10 @@ class Api_Client {
 			);
 		}
 
+		if ( 'erechnungsampel_insufficient_credits' === $code ) {
+			$message .= ' ' . __( 'Your monthly credit balance is exhausted. You can switch plans or add credits at erechnungsampel.de/dashboard/billing.', 'erechnungsampel-for-woocommerce' );
+		}
+
 		return new \WP_Error(
 			$code,
 			$message,
@@ -294,7 +298,7 @@ class Api_Client {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'erechnungsampel_missing_key',
-				__( 'No eRechnungsAmpel API key configured. Please enter your Pro API key in the plugin settings.', 'erechnungsampel-for-woocommerce' )
+				__( 'No eRechnungsAmpel API key configured. Enter your API key in the plugin settings (included from the Free plan with 50 checks/month).', 'erechnungsampel-for-woocommerce' )
 			);
 		}
 		return true;

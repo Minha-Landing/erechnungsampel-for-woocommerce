@@ -4,7 +4,7 @@ Tags: xrechnung, zugferd, e-rechnung, woocommerce, en16931
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,8 +21,9 @@ In Germany, B2B businesses must be able to receive structured electronic invoice
 * **XRechnung 3.0.2 CII XML from WooCommerce Orders (HPOS Compatible):** Generate EN 16931 XRechnung 3.0 XML invoices from any WooCommerce order, including multiple VAT rates (19 %, 7 %, 0 %), shipping charges, fees, discounts, and optional small-business VAT exemption (§ 19 UStG).
 * **Mandatory Official KoSIT Validation:** Every generated XRechnung XML is verified with the official KoSIT validator before being marked valid, attached to customer emails, or offered in My Account. Invoices that fail KoSIT rules (`Red`) are never delivered as valid — instead, each violated rule (`BR-*` / `BR-DE-*`) is shown directly inside the order with a link to its fix guide.
 * **E-Invoice Validator & Readable PDF Renderer in WP Admin:** Upload any incoming or outgoing XRechnung XML (UBL/CII) or ZUGFeRD/Factur-X PDF — including files produced by other WooCommerce invoicing plugins or suppliers — to inspect the traffic-light result (`Green`, `Yellow`, `Red`), parsed invoice summary, rule violations, and download a formatted human-readable PDF.
-* **Traffic-Light Status Column:** View KoSIT validation status (`Green`, `Yellow`, `Red`) directly in the WooCommerce Orders table (both High-Performance Order Storage / HPOS and legacy post storage).
-* **B2B & B2G Ready (Opt-in):** Optionally capture Buyer Reference / Leitweg-ID (`BT-10`) and Buyer VAT ID (`BT-48`) on classic checkout or edit them directly on the order screen. Automatically reads common VAT ID meta fields when present.
+* **Traffic-Light Status Column & Bulk Actions:** View KoSIT validation status (`Green`, `Yellow`, `Red`) directly in the WooCommerce Orders table (both High-Performance Order Storage / HPOS and legacy post storage) and validate up to 20 orders in one run via Bulk Actions.
+* **B2B & B2G Ready (Block & Classic Checkout, Opt-in):** Optionally capture Buyer Reference / Leitweg-ID (`BT-10`) and Buyer VAT ID (`BT-48`) on both WooCommerce Block Checkout and Classic Checkout, or edit them directly on the order screen. Automatically reads common VAT ID meta fields when present.
+* **Free API Access to Start:** Works out of the box with a free eRechnungsAmpel account (**Free:** 50 checks/month, up to 2 active API keys — no credit card required), scaling smoothly to **Starter** (500 credits/month, 5 keys) and **Pro** (3,000 credits/month, 20 keys).
 * **Privacy & Strict Opt-In:** No data is transmitted upon plugin activation. External API requests only occur when an administrator enters an API key and triggers a check/generation or explicitly enables automatic validation.
 
 = Format Validation Only =
@@ -48,7 +49,7 @@ This plugin connects to the **eRechnungsAmpel API** (`https://api.erechnungsampe
 1. Upload the `erechnungsampel-for-woocommerce` folder to `/wp-content/plugins/`, or install the plugin directly through the WordPress Plugins screen.
 2. Activate the plugin through the *Plugins* screen in WordPress.
 3. Open **WooCommerce → eRechnungsAmpel → Settings** (or **Tools → eRechnungsAmpel** on sites without WooCommerce).
-4. Enter your eRechnungsAmpel Pro API key (from [erechnungsampel.de/dashboard/keys](https://erechnungsampel.de/dashboard/keys)) and click **Test Connection**.
+4. Enter your eRechnungsAmpel API key (available from the Free plan with 50 checks/month at [erechnungsampel.de/dashboard/keys](https://erechnungsampel.de/dashboard/keys)) and click **Test Connection**.
 5. Fill in your mandatory EN 16931 / XRechnung 3.0 seller details (company name, street, postcode, city, country, VAT ID or tax number, contact name/phone/email, electronic address, and IBAN if accepting SEPA transfers).
 6. Open any WooCommerce order and click **Generate & Validate XRechnung**, or upload an existing XRechnung/ZUGFeRD file under **Validate & PDF**.
 
@@ -56,7 +57,7 @@ This plugin connects to the **eRechnungsAmpel API** (`https://api.erechnungsampe
 
 = Do I need an eRechnungsAmpel account? =
 
-Yes. Official KoSIT validation (`POST /v1/validate`) and readable PDF rendering (`POST /v1/visualize`) use the eRechnungsAmpel Pro API. You can create an API key in your dashboard at `https://erechnungsampel.de/dashboard/keys`. Connection checks (`GET /v1/account`) consume 0 credits.
+Yes. Official KoSIT validation (`POST /v1/validate`) and readable PDF rendering (`POST /v1/visualize`) use the eRechnungsAmpel API, which is included starting from the **Free** plan (50 checks/month, up to 2 active API keys, no credit card needed). Starter (500 credits/month) and Pro (3,000 credits/month) are available for higher volume. You can create an API key in your dashboard at `https://erechnungsampel.de/dashboard/keys`. Connection checks (`GET /v1/account`) consume 0 credits.
 
 = Is this plugin compatible with WooCommerce High-Performance Order Storage (HPOS)? =
 
@@ -83,6 +84,15 @@ No. On `api.erechnungsampel.de`, uploaded invoice bytes are processed in Frankfu
 
 == Changelog ==
 
+= 1.0.1 =
+* Updated onboarding and documentation for eRechnungsAmpel API access starting on the Free plan (50 checks/month, up to 2 active keys), Starter (500 credits/month), and Pro (3,000 credits/month).
+* Redesigned admin header with official eRechnungsAmpel branding, live plan/credit status pill, 3-step setup progress bar, and drag-and-drop invoice upload dropzone.
+* Added WooCommerce Checkout Block (`cart_checkout_blocks`) compatibility and registered optional Buyer Reference / Leitweg-ID (`BT-10`) and VAT ID (`BT-48`) fields via `woocommerce_register_additional_checkout_field()`.
+* Added Orders Bulk Action (**Generate & Validate XRechnung (KoSIT)**) for HPOS and legacy order lists (up to 20 orders per batch, skipping already valid orders).
+* Added pre-API buyer billing address check (`BT-44`, `BT-52`, `BT-53`, `BT-55`) so digital orders missing address data do not consume a validation credit.
+* Normalized whitespace/case in Seller and Buyer VAT IDs to prevent `BR-CO-9` validation errors, and added helpful balance guidance on `402 insufficient_credits`.
+* Added automated WordPress.org SVN deployment workflow (`10up/action-wordpress-plugin-deploy`) for tagged releases.
+
 = 1.0.0 =
 * Initial release.
 * Added EN 16931 / XRechnung 3.0.2 CII XML generation for WooCommerce orders with mandatory official KoSIT validation.
@@ -91,6 +101,9 @@ No. On `api.erechnungsampel.de`, uploaded invoice bytes are processed in Frankfu
 * Added complete formal German (`de_DE` and `de_DE_formal`) translations.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Adds Free plan API onboarding, branded admin header with 3-step setup guide, WooCommerce Block Checkout B2B/B2G fields, Orders Bulk Actions, and pre-API buyer address validation.
 
 = 1.0.0 =
 Initial release of eRechnungsAmpel for WooCommerce.

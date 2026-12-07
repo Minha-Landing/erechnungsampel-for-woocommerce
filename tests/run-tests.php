@@ -33,9 +33,13 @@ era_assert( is_wp_error( Api_Client::detect_content_type( '' ) ), 'Rejects empty
 era_assert( is_wp_error( Api_Client::detect_content_type( 'plain text', 'notes.txt' ) ), 'Rejects unsupported media type' );
 
 // 2. Api_Client::build_problem_error
-$err = Api_Client::build_problem_error( 403, '{"code":"plan_without_api","title":"API not included","detail":"Upgrade to Pro"}', 'req-123' );
+$err = Api_Client::build_problem_error( 403, '{"code":"plan_without_api","title":"API not included","detail":"Upgrade your plan"}', 'req-123' );
 era_assert( 'erechnungsampel_plan_without_api' === $err->get_error_code(), 'Parses RFC 9457 error code' );
-era_assert( str_contains( $err->get_error_message(), 'Upgrade to Pro' ), 'Parses RFC 9457 detail' );
+era_assert( str_contains( $err->get_error_message(), 'Upgrade your plan' ), 'Parses RFC 9457 detail' );
+
+$err402 = Api_Client::build_problem_error( 402, '{"code":"insufficient_credits","title":"Insufficient credits","detail":"0 credits left"}', 'req-402' );
+era_assert( 'erechnungsampel_insufficient_credits' === $err402->get_error_code(), 'Parses 402 insufficient_credits code' );
+era_assert( str_contains( $err402->get_error_message(), 'dashboard/billing' ), 'Adds helpful billing hint on 402 insufficient_credits' );
 
 // 3. Settings::sanitize & missing_seller_fields
 $san = Settings::sanitize(
@@ -43,6 +47,7 @@ $san = Settings::sanitize(
 		'base_url'                  => 'https://api.erechnungsampel.de/',
 		'language'                  => 'de',
 		'seller_country'            => 'de',
+		'seller_vat_id'             => 'de 123 456 789',
 		'seller_iban'               => 'de02 1203 0000 0000 2020 51',
 		'seller_bic'                => 'byladem1001',
 		'payment_terms_days'        => '30',
@@ -52,6 +57,7 @@ $san = Settings::sanitize(
 );
 era_assert( 'https://api.erechnungsampel.de' === $san['base_url'], 'Strips trailing slash from base_url' );
 era_assert( 'DE' === $san['seller_country'], 'Normalizes country code to uppercase' );
+era_assert( 'DE123456789' === $san['seller_vat_id'], 'Normalizes seller VAT ID whitespace and case (BR-CO-9)' );
 era_assert( 'DE02120300000000202051' === $san['seller_iban'], 'Normalizes IBAN whitespace and case' );
 era_assert( true === $san['enable_checkout_fields'] && false === $san['auto_generate_completed'], 'Normalizes opt-in booleans' );
 era_assert( count( Settings::missing_seller_fields( $san ) ) > 0, 'Detects missing mandatory seller fields' );
@@ -129,6 +135,69 @@ era_assert( is_string( $xml ) && str_contains( $xml, 'Muster &amp; Söhne GmbH' 
 era_assert( is_string( $xml ) && str_contains( $xml, '<ram:BasisQuantity unitCode="C62">1000</ram:BasisQuantity>' ), 'Uses BasisQuantity when 4-decimal unit price would lose cents (10.01 / 1000)' );
 era_assert( is_string( $xml ) && str_contains( $xml, '<ram:TaxBasisTotalAmount>15.01</ram:TaxBasisTotalAmount>' ), 'Sums line total + shipping into TaxBasisTotalAmount' );
 era_assert( is_string( $xml ) && str_contains( $xml, '<ram:GrandTotalAmount>17.86</ram:GrandTotalAmount>' ), 'Computes exact 19% VAT GrandTotalAmount (15.01 + 2.85)' );
+
+// 6. Bruttopreise (19.99 EUR incl. 19% VAT x 3 = 59.97 gross -> net 50.39 + tax 9.58) + spaced VAT ID normalization
+$brutto_xml = XRechnung_Builder::build_xml(
+	array(
+		'invoice_number'  => 'RE-2026-1002',
+		'order_number'    => '1002',
+		'issue_date'      => '20261206',
+		'delivery_date'   => '20261206',
+		'due_date'        => '20261220',
+		'currency'        => 'EUR',
+		'buyer_reference' => 'WC-1002',
+		'is_paid'         => true,
+		'order_total'     => 59.97,
+		'seller'          => array(
+			'name'               => 'Brutto Shop GmbH',
+			'street'             => 'Hauptstraße 1',
+			'postcode'           => '80331',
+			'city'               => 'München',
+			'country'            => 'DE',
+			'vat_id'             => 'de 123 456 789',
+			'contact_name'       => 'Max Mustermann',
+			'contact_phone'      => '+49 89 123456',
+			'contact_email'      => 'shop@brutto.example',
+			'electronic_address' => 'rechnung@brutto.example',
+		),
+		'buyer'           => array(
+			'name'     => 'Kunde GmbH',
+			'street'   => 'Ring 5',
+			'postcode' => '50667',
+			'city'     => 'Köln',
+			'country'  => 'DE',
+			'email'    => 'kunde@example.de',
+			'vat_id'   => 'de 987 654 321',
+		),
+		'payment'         => array(
+			'type_code'   => '97',
+			'reference'   => 'RE-2026-1002',
+			'description' => 'Bereits bezahlt am 06.12.2026 (Stripe).',
+		),
+		'lines'           => array(
+			array(
+				'name'         => 'Brutto-Artikel (19,99 € inkl. 19 % MwSt.)',
+				'quantity'     => 3,
+				'unit_code'    => 'C62',
+				'line_total'   => 50.39,
+				'tax_category' => 'S',
+				'tax_rate'     => 19.0,
+			),
+			array(
+				'name'         => 'Gratis-Beilage (0,00 €)',
+				'quantity'     => 1,
+				'unit_code'    => 'C62',
+				'line_total'   => 0.00,
+				'tax_category' => 'Z',
+				'tax_rate'     => 0.0,
+			),
+		),
+	)
+);
+era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:ID schemeID="VA">DE123456789</ram:ID>' ), 'Strips spaces from Seller VAT ID in build_xml' );
+era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:ID schemeID="VA">DE987654321</ram:ID>' ), 'Strips spaces from Buyer VAT ID in build_xml' );
+era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:GrandTotalAmount>59.97</ram:GrandTotalAmount>' ), 'Matches exact Bruttopreise GrandTotalAmount (59.97)' );
+era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:DuePayableAmount>0.00</ram:DuePayableAmount>' ), 'Marks paid order DuePayableAmount as 0.00' );
 
 echo "\nResults: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

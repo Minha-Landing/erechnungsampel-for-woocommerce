@@ -202,9 +202,10 @@ class Settings {
 		$country = isset( $input['seller_country'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $input['seller_country'] ) ?? 'DE' ) : 'DE';
 		$out['seller_country'] = ( 2 === strlen( $country ) ) ? $country : 'DE';
 
-		// Normalize IBAN / BIC whitespace.
-		$out['seller_iban'] = strtoupper( preg_replace( '/\s+/', '', $out['seller_iban'] ) ?? '' );
-		$out['seller_bic']  = strtoupper( preg_replace( '/\s+/', '', $out['seller_bic'] ) ?? '' );
+		// Normalize VAT ID, IBAN, and BIC whitespace/case (EN 16931 BR-CO-9 requires no internal spaces).
+		$out['seller_vat_id'] = strtoupper( preg_replace( '/\s+/', '', $out['seller_vat_id'] ) ?? '' );
+		$out['seller_iban']   = strtoupper( preg_replace( '/\s+/', '', $out['seller_iban'] ) ?? '' );
+		$out['seller_bic']    = strtoupper( preg_replace( '/\s+/', '', $out['seller_bic'] ) ?? '' );
 
 		// Emails.
 		$out['seller_contact_email']      = isset( $input['seller_contact_email'] ) ? sanitize_email( (string) $input['seller_contact_email'] ) : '';

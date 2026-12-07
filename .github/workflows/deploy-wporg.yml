@@ -1,0 +1,98 @@
+name: Release & WordPress.org Deploy
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to deploy (e.g. v1.0.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, json, xml
+
+      - name: Verify version matches plugin header, constant and readme.txt
+        id: ver
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          HEADER_VER=$(grep -m1 -E '^\s*\*\s*Version:' erechnungsampel-for-woocommerce.php | awk '{print $NF}' | tr -d '\r')
+          CONST_VER=$(grep -m1 "define( 'ERECHNUNGSAMPEL_WC_VERSION'" erechnungsampel-for-woocommerce.php | sed -E "s/.*'([^']+)'.*/\1/")
+          README_VER=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}' | tr -d '\r')
+          echo "Tag=${VERSION} Header=${HEADER_VER} Const=${CONST_VER} Readme=${README_VER}"
+          if [[ "$VERSION" != "$HEADER_VER" || "$VERSION" != "$CONST_VER" || "$VERSION" != "$README_VER" ]]; then
+            echo "::error::Version mismatch across tag ($VERSION), header ($HEADER_VER), constant ($CONST_VER), and readme.txt ($README_VER)"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: PHP syntax lint & unit tests
+        run: |
+          find . -maxdepth 3 -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
+          php tests/run-tests.php
+
+      - name: Build clean distribution ZIP
+        run: |
+          bash scripts/build-zip.sh
+          ! unzip -l dist/erechnungsampel-for-woocommerce.zip | grep -E "(\.git|tests/|composer\.json|phpunit\.xml|wordpress-org-assets|scripts/)"
+
+      - name: Create or update GitHub Release with ZIP
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          files: dist/erechnungsampel-for-woocommerce.zip
+
+  deploy-wordpress-org:
+    name: Deploy to WordPress.org SVN
+    needs: verify-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check WordPress.org SVN credentials
+        id: wporg
+        env:
+          WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
+          WPORG_PASSWORD: ${{ secrets.WPORG_PASSWORD }}
+        run: |
+          if [[ -n "$WPORG_USERNAME" && -n "$WPORG_PASSWORD" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping WordPress.org SVN deploy: configure WPORG_USERNAME and WPORG_PASSWORD repository secrets once the plugin is approved."
+          fi
+
+      - name: WordPress.org Plugin Deploy (SVN)
+        if: steps.wporg.outputs.enabled == 'true'
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_PASSWORD: ${{ secrets.WPORG_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.WPORG_USERNAME }}
+          SLUG: erechnungsampel-for-woocommerce
+          ASSETS_DIR: wordpress-org-assets

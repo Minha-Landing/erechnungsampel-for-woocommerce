@@ -3,7 +3,7 @@
  * Plugin Name:       eRechnungsAmpel for WooCommerce
  * Plugin URI:        https://erechnungsampel.de/entwickler
  * Description:       Create EN 16931 XRechnung 3.0 XML invoices from WooCommerce orders, validate XRechnung and ZUGFeRD files with the official KoSIT validator, and render readable PDFs.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            eRechnungsAmpel
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.0' );
+define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.1' );
 define( 'ERECHNUNGSAMPEL_WC_FILE', __FILE__ );
 define( 'ERECHNUNGSAMPEL_WC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ERECHNUNGSAMPEL_WC_URL', plugin_dir_url( __FILE__ ) );
@@ -35,13 +35,18 @@ require_once ERECHNUNGSAMPEL_WC_DIR . 'includes/class-validator-page.php';
 require_once ERECHNUNGSAMPEL_WC_DIR . 'includes/class-woocommerce-integration.php';
 require_once ERECHNUNGSAMPEL_WC_DIR . 'includes/class-plugin.php';
 
-// Declare WooCommerce High-Performance Order Storage (HPOS) compatibility.
+// Declare WooCommerce High-Performance Order Storage (HPOS) and Cart/Checkout Blocks compatibility.
 add_action(
 	'before_woocommerce_init',
 	static function () {
 		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
 				'custom_order_tables',
+				ERECHNUNGSAMPEL_WC_FILE,
+				true
+			);
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+				'cart_checkout_blocks',
 				ERECHNUNGSAMPEL_WC_FILE,
 				true
 			);

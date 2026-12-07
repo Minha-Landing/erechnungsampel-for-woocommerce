@@ -56,16 +56,19 @@ class XRechnung_Builder {
 			: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.';
 
 		// Buyer reference (BT-10, mandatory in XRechnung BR-DE-15).
+		// Reads plugin meta first, then WooCommerce Block Checkout Additional Field meta.
 		$buyer_ref = trim( (string) $order->get_meta( '_erechnungsampel_wc_buyer_reference', true ) );
+		if ( '' === $buyer_ref ) {
+			$buyer_ref = trim( (string) $order->get_meta( '_wc_other/erechnungsampel/buyer-reference', true ) );
+		}
 		if ( '' === $buyer_ref ) {
 			$buyer_ref = 'WC-' . $order_number;
 		}
 
-		// Buyer VAT ID (BT-48, optional).
+		// Buyer VAT ID (BT-48, optional). Reads plugin meta, Block Checkout field, and common EU VAT plugins.
 		$buyer_vat_id = trim( (string) $order->get_meta( '_erechnungsampel_wc_buyer_vat_id', true ) );
 		if ( '' === $buyer_vat_id ) {
-			// Check common Germanized / EU VAT plugin meta keys read-only as convenience.
-			foreach ( array( '_billing_vat_id', '_vat_number', 'vat_number', '_billing_eu_vat_number' ) as $compat_key ) {
+			foreach ( array( '_wc_other/erechnungsampel/buyer-vat-id', '_billing_vat_id', '_vat_number', 'vat_number', '_billing_eu_vat_number' ) as $compat_key ) {
 				$candidate = trim( (string) $order->get_meta( $compat_key, true ) );
 				if ( '' !== $candidate ) {
 					$buyer_vat_id = $candidate;
@@ -73,6 +76,7 @@ class XRechnung_Builder {
 				}
 			}
 		}
+		$buyer_vat_id = strtoupper( preg_replace( '/\s+/', '', $buyer_vat_id ) ?? '' );
 
 		$buyer_company = trim( (string) $order->get_billing_company() );
 		$buyer_person  = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
@@ -227,6 +231,36 @@ class XRechnung_Builder {
 			'charges'        => $charges,
 			'allowances'     => $allowances,
 		);
+	}
+
+	/**
+	 * Checks which mandatory EN 16931 / XRechnung buyer billing fields are missing on a WooCommerce order.
+	 *
+	 * Prevents wasting a KoSIT validation credit on digital/virtual orders missing postcode or city (BR-DE-8 / BR-DE-9 / BR-11).
+	 *
+	 * @param \WC_Order $order WooCommerce order.
+	 * @return array<int, string> List of human-readable missing buyer field labels.
+	 */
+	public static function missing_buyer_fields( \WC_Order $order ): array {
+		$missing = array();
+
+		$company = trim( (string) $order->get_billing_company() );
+		$person  = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
+		if ( '' === $company && '' === $person ) {
+			$missing[] = __( 'Buyer Name or Company (BT-44)', 'erechnungsampel-for-woocommerce' );
+		}
+		if ( '' === trim( (string) $order->get_billing_postcode() ) ) {
+			$missing[] = __( 'Buyer Postcode (BT-53)', 'erechnungsampel-for-woocommerce' );
+		}
+		if ( '' === trim( (string) $order->get_billing_city() ) ) {
+			$missing[] = __( 'Buyer City (BT-52)', 'erechnungsampel-for-woocommerce' );
+		}
+		$country = strtoupper( trim( (string) $order->get_billing_country() ) );
+		if ( 2 !== strlen( $country ) ) {
+			$missing[] = __( 'Buyer Country Code (BT-55)', 'erechnungsampel-for-woocommerce' );
+		}
+
+		return $missing;
 	}
 
 	/**
@@ -405,9 +439,10 @@ class XRechnung_Builder {
 			$s_uriid->setAttribute( 'schemeID', 'EM' );
 		}
 
-		if ( ! empty( $seller['vat_id'] ) ) {
+		$seller_vat_id = strtoupper( preg_replace( '/\s+/', '', (string) ( $seller['vat_id'] ?? '' ) ) ?? '' );
+		if ( '' !== $seller_vat_id ) {
 			$s_va   = self::append_el( $dom, $seller_el, self::NS_RAM, 'ram:SpecifiedTaxRegistration' );
-			$s_vaid = self::append_text( $dom, $s_va, self::NS_RAM, 'ram:ID', (string) $seller['vat_id'] );
+			$s_vaid = self::append_text( $dom, $s_va, self::NS_RAM, 'ram:ID', $seller_vat_id );
 			$s_vaid->setAttribute( 'schemeID', 'VA' );
 		}
 		if ( ! empty( $seller['tax_number'] ) ) {
@@ -447,9 +482,10 @@ class XRechnung_Builder {
 			$b_uriid->setAttribute( 'schemeID', 'EM' );
 		}
 
-		if ( ! empty( $buyer['vat_id'] ) ) {
+		$buyer_vat_clean = strtoupper( preg_replace( '/\s+/', '', (string) ( $buyer['vat_id'] ?? '' ) ) ?? '' );
+		if ( '' !== $buyer_vat_clean ) {
 			$b_va   = self::append_el( $dom, $buyer_el, self::NS_RAM, 'ram:SpecifiedTaxRegistration' );
-			$b_vaid = self::append_text( $dom, $b_va, self::NS_RAM, 'ram:ID', (string) $buyer['vat_id'] );
+			$b_vaid = self::append_text( $dom, $b_va, self::NS_RAM, 'ram:ID', $buyer_vat_clean );
 			$b_vaid->setAttribute( 'schemeID', 'VA' );
 		}
 

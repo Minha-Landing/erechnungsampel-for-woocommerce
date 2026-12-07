@@ -132,6 +132,10 @@ class Plugin {
 					'redLabel'        => __( 'Red (Errors)', 'erechnungsampel-for-woocommerce' ),
 					/* translators: 1: plan name, 2: credit balance, 3: validate cost, 4: pdf visualize cost. */
 					'creditsTemplate' => __( 'Connected — Plan: %1$s · Balance: %2$s credits (Validate: %3$s, PDF: %4$s)', 'erechnungsampel-for-woocommerce' ),
+					/* translators: 1: plan name, 2: credit balance. */
+					'pillTemplate'    => __( '%1$s · %2$s credits', 'erechnungsampel-for-woocommerce' ),
+					/* translators: 1: selected file name, 2: formatted file size in KB. */
+					'selectedFile'    => __( 'Selected: %1$s (%2$s KB)', 'erechnungsampel-for-woocommerce' ),
 				),
 			)
 		);

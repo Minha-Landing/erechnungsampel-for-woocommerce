@@ -300,30 +300,112 @@ class Validator_Page {
 
 		$parent   = class_exists( '\WooCommerce' ) ? 'admin.php' : 'tools.php';
 		$base_url = admin_url( $parent . '?page=' . self::PAGE_SLUG );
+		$has_key  = Settings::has_api_key();
+		$missing  = Settings::missing_seller_fields();
+		$show_bar = ! $has_key || ! empty( $missing );
 		?>
 		<div class="wrap era-wrap">
-			<div class="era-header">
-				<img
-					src="<?php echo esc_url( ERECHNUNGSAMPEL_WC_URL . 'assets/images/ampel-mark.svg' ); ?>"
-					alt=""
-					class="era-header-logo"
-					width="36"
-					height="36"
-				/>
-				<div>
-					<h1 class="era-header-title"><?php esc_html_e( 'eRechnungsAmpel for WooCommerce', 'erechnungsampel-for-woocommerce' ); ?></h1>
-					<p class="era-header-subtitle">
+			<h1 class="screen-reader-text"><?php esc_html_e( 'eRechnungsAmpel for WooCommerce', 'erechnungsampel-for-woocommerce' ); ?></h1>
+			<hr class="wp-header-end" />
+
+			<header class="era-hero">
+				<div class="era-hero-brand">
+					<div class="era-hero-lockup">
+						<img
+							src="<?php echo esc_url( ERECHNUNGSAMPEL_WC_URL . 'assets/images/logo-horizontal-dark.svg' ); ?>"
+							alt="eRechnungsAmpel"
+							class="era-hero-logo"
+							width="220"
+							height="22"
+						/>
+						<span class="era-hero-tag"><?php esc_html_e( 'for WooCommerce', 'erechnungsampel-for-woocommerce' ); ?></span>
+					</div>
+					<p class="era-hero-subtitle">
 						<?php esc_html_e( 'Official KoSIT validation (EN 16931 / XRechnung 3.0 / ZUGFeRD) and readable PDF rendering.', 'erechnungsampel-for-woocommerce' ); ?>
 					</p>
 				</div>
-			</div>
-			<hr class="wp-header-end" />
+				<div class="era-hero-status">
+					<?php if ( $has_key ) : ?>
+						<span id="era-header-pill" class="era-hero-pill era-hero-pill-connected">
+							<span class="era-dot" aria-hidden="true"></span>
+							<?php esc_html_e( 'API key configured', 'erechnungsampel-for-woocommerce' ); ?>
+						</span>
+					<?php else : ?>
+						<a
+							id="era-header-pill"
+							class="era-hero-pill era-hero-pill-cta"
+							href="https://erechnungsampel.de/dashboard/keys"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<?php esc_html_e( 'Get free API key (50 checks/mo) ↗', 'erechnungsampel-for-woocommerce' ); ?>
+						</a>
+					<?php endif; ?>
+				</div>
+			</header>
 
 			<?php foreach ( $this->notices as $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> is-dismissible inline era-notice">
 					<p><?php echo esc_html( $notice['message'] ); ?></p>
 				</div>
 			<?php endforeach; ?>
+
+			<?php if ( $show_bar ) : ?>
+				<ol class="era-steps" aria-label="<?php esc_attr_e( 'Setup progress', 'erechnungsampel-for-woocommerce' ); ?>">
+					<li class="era-step <?php echo $has_key ? 'is-done' : 'is-current'; ?>">
+						<span class="era-step-num" aria-hidden="true"><?php echo $has_key ? '✓' : '1'; ?></span>
+						<div class="era-step-body">
+							<strong><?php esc_html_e( 'Connect API key', 'erechnungsampel-for-woocommerce' ); ?></strong>
+							<span>
+								<?php if ( $has_key ) : ?>
+									<?php esc_html_e( 'API key saved.', 'erechnungsampel-for-woocommerce' ); ?>
+								<?php else : ?>
+									<?php
+									printf(
+										/* translators: 1: opening link to dashboard keys, 2: closing link. */
+										esc_html__( 'Free plan includes 50 checks/month and up to 2 keys — %1$screate key%2$s.', 'erechnungsampel-for-woocommerce' ),
+										'<a href="https://erechnungsampel.de/dashboard/keys" target="_blank" rel="noopener noreferrer">',
+										'</a>'
+									);
+									?>
+								<?php endif; ?>
+							</span>
+						</div>
+					</li>
+					<li class="era-step <?php echo empty( $missing ) ? 'is-done' : ( $has_key ? 'is-current' : '' ); ?>">
+						<span class="era-step-num" aria-hidden="true"><?php echo empty( $missing ) ? '✓' : '2'; ?></span>
+						<div class="era-step-body">
+							<strong><?php esc_html_e( 'EN 16931 Seller Details', 'erechnungsampel-for-woocommerce' ); ?></strong>
+							<span>
+								<?php if ( empty( $missing ) ) : ?>
+									<?php esc_html_e( 'Mandatory XRechnung seller fields complete.', 'erechnungsampel-for-woocommerce' ); ?>
+								<?php else : ?>
+									<a href="<?php echo esc_url( $base_url . '&tab=settings#era-seller-section' ); ?>">
+										<?php
+										echo esc_html(
+											sprintf(
+												/* translators: %d: number of missing mandatory seller fields. */
+												__( '%d mandatory field(s) missing for order XML', 'erechnungsampel-for-woocommerce' ),
+												count( $missing )
+											)
+										);
+										?>
+									</a>
+								<?php endif; ?>
+							</span>
+						</div>
+					</li>
+					<li class="era-step">
+						<span class="era-step-num" aria-hidden="true">3</span>
+						<div class="era-step-body">
+							<strong><?php esc_html_e( 'Validate or generate', 'erechnungsampel-for-woocommerce' ); ?></strong>
+							<span>
+								<?php esc_html_e( 'Upload an invoice in Validate & PDF or generate XRechnung inside any WooCommerce order.', 'erechnungsampel-for-woocommerce' ); ?>
+							</span>
+						</div>
+					</li>
+				</ol>
+			<?php endif; ?>
 
 			<nav class="nav-tab-wrapper era-tabs" aria-label="<?php esc_attr_e( 'eRechnungsAmpel navigation', 'erechnungsampel-for-woocommerce' ); ?>">
 				<a
@@ -366,7 +448,7 @@ class Validator_Page {
 			<div class="era-callout era-callout-warning">
 				<p>
 					<strong><?php esc_html_e( 'API key required:', 'erechnungsampel-for-woocommerce' ); ?></strong>
-					<?php esc_html_e( 'Enter your eRechnungsAmpel Pro API key in the Settings tab to validate invoices with the official KoSIT validator.', 'erechnungsampel-for-woocommerce' ); ?>
+					<?php esc_html_e( 'Enter your eRechnungsAmpel API key in Settings to validate invoices with the official KoSIT validator. API access is included from the Free plan (50 checks/month, no credit card).', 'erechnungsampel-for-woocommerce' ); ?>
 				</p>
 				<p>
 					<a class="button button-primary" href="<?php echo esc_url( $base_url . '&tab=settings' ); ?>">
@@ -384,9 +466,10 @@ class Validator_Page {
 
 			<form method="post" enctype="multipart/form-data" class="era-upload-form">
 				<?php wp_nonce_field( 'erechnungsampel_wc_validate_file', 'erechnungsampel_wc_nonce' ); ?>
-				<div class="era-file-row">
-					<label for="era-invoice-file" class="screen-reader-text">
-						<?php esc_html_e( 'Invoice file (XML or PDF)', 'erechnungsampel-for-woocommerce' ); ?>
+				<div class="era-file-row era-dropzone" id="era-dropzone">
+					<label for="era-invoice-file" class="era-dropzone-label">
+						<span class="era-dropzone-title"><?php esc_html_e( 'Choose an XRechnung XML or ZUGFeRD / Factur-X PDF, or drop it here', 'erechnungsampel-for-woocommerce' ); ?></span>
+						<span class="era-dropzone-hint"><?php esc_html_e( 'XML (UBL/CII) or PDF with embedded XML · max. 10 MiB', 'erechnungsampel-for-woocommerce' ); ?></span>
 					</label>
 					<input
 						type="file"
@@ -396,6 +479,7 @@ class Validator_Page {
 						required
 						<?php disabled( ! $has_key ); ?>
 					/>
+					<p id="era-file-selected" class="era-file-selected" aria-live="polite"></p>
 				</div>
 				<div class="era-button-row">
 					<button
@@ -611,7 +695,7 @@ class Validator_Page {
 					<?php
 					printf(
 						/* translators: 1: opening link to dashboard, 2: closing link. */
-						esc_html__( 'Create a Pro API key in your %1$seRechnungsAmpel Dashboard%2$s. Invoice data is processed in Frankfurt and deleted within 30 minutes.', 'erechnungsampel-for-woocommerce' ),
+						esc_html__( 'Create an API key in your %1$seRechnungsAmpel Dashboard%2$s — included from the Free plan (50 checks/month, up to 2 active keys; Starter: 500; Pro: 3,000). Invoice data is processed in Frankfurt and deleted within 30 minutes.', 'erechnungsampel-for-woocommerce' ),
 						'<a href="https://erechnungsampel.de/dashboard/keys" target="_blank" rel="noopener noreferrer">',
 						'</a>'
 					);
@@ -691,7 +775,7 @@ class Validator_Page {
 				</table>
 			</div>
 
-			<div class="era-card">
+			<div class="era-card" id="era-seller-section">
 				<h2><?php esc_html_e( 'Seller Details for XRechnung 3.0 (EN 16931)', 'erechnungsampel-for-woocommerce' ); ?></h2>
 				<p class="description">
 					<?php esc_html_e( 'Required by German XRechnung 3.0 rules (BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7, BR-DE-16, BT-34) when generating XRechnung XML from WooCommerce orders.', 'erechnungsampel-for-woocommerce' ); ?>
@@ -800,7 +884,7 @@ class Validator_Page {
 							<td>
 								<label>
 									<input type="checkbox" name="settings[enable_checkout_fields]" value="1" <?php checked( ! empty( $s['enable_checkout_fields'] ) ); ?> />
-									<?php esc_html_e( 'Show optional Buyer Reference / Leitweg-ID (BT-10) and VAT ID fields on classic checkout', 'erechnungsampel-for-woocommerce' ); ?>
+									<?php esc_html_e( 'Show optional Buyer Reference / Leitweg-ID (BT-10) and VAT ID fields on WooCommerce Checkout (Block & Classic Checkout)', 'erechnungsampel-for-woocommerce' ); ?>
 								</label>
 							</td>
 						</tr>

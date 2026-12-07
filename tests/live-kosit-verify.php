@@ -160,6 +160,56 @@ $scenarios = array(
 			array( 'name' => 'Prüfung & Wartung "Server-Übersicht"', 'quantity' => 1, 'unit_code' => 'C62', 'line_total' => 450.00, 'tax_category' => 'S', 'tax_rate' => 19 ),
 		),
 	),
+	'07-bruttopreise-bonus-spaced-vat' => array(
+		'invoice_number'  => 'RE-2026-1007',
+		'order_number'    => '1007',
+		'issue_date'      => '20261207',
+		'delivery_date'   => '20261207',
+		'due_date'        => '20261207',
+		'currency'        => 'EUR',
+		'buyer_reference' => 'WC-1007',
+		'is_paid'         => true,
+		'seller'          => array_merge( $base_seller, array( 'vat_id' => 'de 123 456 789' ) ),
+		'buyer'           => array_merge( $base_buyer, array( 'vat_id' => 'de 987 654 321' ) ),
+		'payment'         => array(
+			'type_code'   => '48',
+			'iban'        => '',
+			'bic'         => '',
+			'reference'   => 'RE-2026-1007',
+			'description' => 'Bereits bezahlt.',
+		),
+		'lines'           => array(
+			// 3 x 19,99 € gross (19% VAT) = 59,97 € gross -> 50,39 € net + 9,58 € VAT.
+			array( 'name' => 'T-Shirt Bio Baumwolle', 'quantity' => 3, 'unit_code' => 'C62', 'line_total' => 50.39, 'tax_category' => 'S', 'tax_rate' => 19 ),
+			// 0.00 € bonus gift item.
+			array( 'name' => 'Gratis Aufkleber-Set', 'quantity' => 1, 'unit_code' => 'C62', 'line_total' => 0.00, 'tax_category' => 'S', 'tax_rate' => 19 ),
+		),
+	),
+	'08-100pct-coupon-zero-total'   => array(
+		'invoice_number'  => 'RE-2026-1008',
+		'order_number'    => '1008',
+		'issue_date'      => '20261207',
+		'delivery_date'   => '20261207',
+		'due_date'        => '20261207',
+		'currency'        => 'EUR',
+		'buyer_reference' => 'WC-1008',
+		'is_paid'         => true,
+		'seller'          => $base_seller,
+		'buyer'           => $base_buyer,
+		'payment'         => array(
+			'type_code'   => '1',
+			'iban'        => '',
+			'bic'         => '',
+			'reference'   => 'RE-2026-1008',
+			'description' => 'Vollständig durch Gutschein beglichen.',
+		),
+		'lines'           => array(
+			array( 'name' => 'Jahresabo Muster-Tool', 'quantity' => 1, 'unit_code' => 'C62', 'line_total' => 100.00, 'tax_category' => 'S', 'tax_rate' => 19 ),
+		),
+		'allowances'      => array(
+			array( 'reason' => 'Gutschein 100%', 'reason_code' => '95', 'amount' => 100.00, 'tax_category' => 'S', 'tax_rate' => 19 ),
+		),
+	),
 );
 
 $all_ok = true;
@@ -182,7 +232,7 @@ foreach ( $scenarios as $name => $payload ) {
 						'Content-Type: application/xml',
 						'Accept: application/json',
 						'Accept-Language: de',
-						'User-Agent: eRechnungsAmpel-WooCommerce/1.0.0',
+						'User-Agent: eRechnungsAmpel-WooCommerce/1.0.1',
 					)
 				),
 				'content'       => $xml,

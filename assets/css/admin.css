@@ -1,36 +1,173 @@
-/* eRechnungsAmpel for WooCommerce — Native WP Admin styles */
+/* eRechnungsAmpel for WooCommerce — Branded WP Admin styles */
 
 .era-wrap {
 	max-width: 980px;
 }
 
-.era-header {
+.era-hero {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 14px;
-	margin: 12px 0 14px;
+	justify-content: space-between;
+	gap: 16px;
+	margin: 12px 0 16px;
+	padding: 20px 24px;
+	border-radius: 10px;
+	background:
+		radial-gradient(30rem 14rem at 100% 0%, rgba(29, 79, 184, 0.55) 0%, rgba(29, 79, 184, 0) 70%),
+		#000f27;
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(0, 15, 39, 0.14);
+}
+
+.era-hero-brand {
+	min-width: 0;
+	flex: 1 1 320px;
+}
+
+.era-hero-lockup {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.era-hero-logo {
+	display: block;
+	height: 24px;
+	width: auto;
+	max-width: 100%;
+}
+
+.era-hero-tag {
+	display: inline-block;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: rgba(127, 178, 255, 0.16);
+	border: 1px solid rgba(127, 178, 255, 0.35);
+	color: #dbeafe;
+	font-size: 11.5px;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.era-hero-subtitle {
+	margin: 8px 0 0;
+	color: #cbd5e1;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.era-hero-status {
+	flex: 0 0 auto;
+}
+
+.era-hero-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 14px;
+	border-radius: 999px;
+	font-size: 12.5px;
+	font-weight: 600;
+	text-decoration: none;
+	line-height: 1.3;
+}
+
+.era-hero-pill-connected {
+	background: rgba(22, 163, 74, 0.18);
+	border: 1px solid rgba(134, 239, 172, 0.45);
+	color: #dcfce7;
+}
+
+.era-hero-pill-connected .era-dot {
+	background: #4ade80;
+}
+
+.era-hero-pill-cta {
+	background: rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba(127, 178, 255, 0.5);
+	color: #fff;
+}
+
+.era-hero-pill-cta:hover,
+.era-hero-pill-cta:focus {
+	background: rgba(255, 255, 255, 0.22);
+	color: #fff;
+	box-shadow: 0 0 0 2px rgba(127, 178, 255, 0.45);
 }
 
 .era-notice {
 	margin: 0 0 14px !important;
 }
 
-.era-header-logo {
-	flex: 0 0 36px;
-	display: block;
-}
-
-.era-header-title {
-	margin: 0;
+/* 3-Step Setup Progress Bar */
+.era-steps {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	list-style: none;
+	margin: 0 0 18px;
 	padding: 0;
-	font-size: 22px;
-	line-height: 1.3;
-	color: #000f27;
 }
 
-.era-header-subtitle {
-	margin: 2px 0 0;
+.era-step {
+	display: flex;
+	align-items: flex-start;
+	gap: 11px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 13px 15px;
+}
+
+.era-step.is-current {
+	border-color: #2a6df4;
+	background: #f5f9ff;
+}
+
+.era-step.is-done {
+	border-color: #bbf7d0;
+	background: #f0fdf4;
+}
+
+.era-step-num {
+	flex: 0 0 24px;
+	width: 24px;
+	height: 24px;
+	border-radius: 999px;
+	background: #e2e8f0;
+	color: #334155;
+	font-size: 12px;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-top: 1px;
+}
+
+.era-step.is-current .era-step-num {
+	background: #2a6df4;
+	color: #fff;
+}
+
+.era-step.is-done .era-step-num {
+	background: #16a34a;
+	color: #fff;
+}
+
+.era-step-body {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	font-size: 12.5px;
+	line-height: 1.4;
 	color: #50575e;
+}
+
+.era-step-body strong {
+	color: #000f27;
 	font-size: 13px;
 }
 
@@ -93,14 +230,54 @@
 	margin-bottom: 14px;
 }
 
+.era-dropzone {
+	padding: 18px 20px;
+	border: 1.5px dashed #94a3b8;
+	border-radius: 8px;
+	background: #f8fafc;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.era-dropzone.is-dragover {
+	border-color: #2a6df4;
+	background: #eff6ff;
+}
+
+.era-dropzone-label {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	margin-bottom: 12px;
+	cursor: pointer;
+}
+
+.era-dropzone-title {
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #000f27;
+}
+
+.era-dropzone-hint {
+	font-size: 12px;
+	color: #646970;
+}
+
 .era-file-row input[type="file"] {
 	max-width: 100%;
-	padding: 10px;
-	border: 1px dashed #8c8f94;
-	border-radius: 4px;
-	background: #f9fafb;
 	width: 100%;
 	box-sizing: border-box;
+	font-size: 13px;
+}
+
+.era-file-selected {
+	margin: 8px 0 0;
+	font-size: 12.5px;
+	font-weight: 500;
+	color: #15803d;
+}
+
+.era-file-selected:empty {
+	display: none;
 }
 
 .era-button-row {
@@ -370,6 +547,17 @@
 }
 
 @media (max-width: 782px) {
+	.era-hero {
+		padding: 16px;
+	}
+	.era-steps {
+		grid-template-columns: 1fr;
+		gap: 8px;
+		margin-bottom: 14px;
+	}
+	.era-step {
+		padding: 10px 12px;
+	}
 	.era-card {
 		padding: 16px;
 	}
@@ -384,5 +572,36 @@
 	.era-split-inputs input {
 		width: 100%;
 		max-width: 100%;
+	}
+	.era-violations-table thead {
+		display: none;
+	}
+	.era-violations-table,
+	.era-violations-table tbody,
+	.era-violations-table tr {
+		display: block;
+		width: 100%;
+	}
+	.era-violations-table tr {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 8px;
+		padding: 10px 12px;
+		border-bottom: 1px solid #dcdcde;
+		box-sizing: border-box;
+	}
+	.era-violations-table tr:last-child {
+		border-bottom: 0;
+	}
+	.era-violations-table td {
+		display: inline-block;
+		padding: 0 !important;
+		border: 0 !important;
+		width: auto;
+	}
+	.era-violations-table td:last-child {
+		flex: 1 0 100%;
+		margin-top: 4px;
+		word-break: break-word;
 	}
 }
