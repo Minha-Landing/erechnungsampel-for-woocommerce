@@ -11,6 +11,7 @@ mkdir -p "${OUT_DIR}" "${STAGE_DIR}/${SLUG}"
 
 # Copy all runtime files excluding .distignore entries.
 rsync -a \
+	--chmod=D755,F644 \
 	--exclude-from="${ROOT_DIR}/.distignore" \
 	"${ROOT_DIR}/" \
 	"${STAGE_DIR}/${SLUG}/"

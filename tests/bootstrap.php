@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 }
 if ( ! defined( 'ERECHNUNGSAMPEL_WC_VERSION' ) ) {
-	define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.0' );
+	define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.2' );
 }
 
 if ( ! class_exists( 'WP_Error' ) ) {
@@ -61,19 +61,15 @@ if ( ! function_exists( 'sanitize_email' ) ) {
 		return false !== $filtered ? $filtered : '';
 	}
 }
-if ( ! function_exists( 'esc_url_raw' ) ) {
-	function esc_url_raw( string $url ): string {
-		return trim( $url );
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( string $name, $default = false ) {
+		return $GLOBALS['era_test_options'][ $name ] ?? $default;
 	}
 }
-if ( ! function_exists( 'untrailingslashit' ) ) {
-	function untrailingslashit( string $val ): string {
-		return rtrim( $val, '/\\' );
-	}
-}
-if ( ! function_exists( 'wp_http_validate_url' ) ) {
-	function wp_http_validate_url( string $url ) {
-		return filter_var( $url, FILTER_VALIDATE_URL ) ? $url : false;
+if ( ! function_exists( 'update_option' ) ) {
+	function update_option( string $name, $value ): bool {
+		$GLOBALS['era_test_options'][ $name ] = $value;
+		return true;
 	}
 }
 if ( ! function_exists( 'absint' ) ) {
@@ -84,4 +80,5 @@ if ( ! function_exists( 'absint' ) ) {
 
 require_once dirname( __DIR__ ) . '/includes/class-settings.php';
 require_once dirname( __DIR__ ) . '/includes/class-api-client.php';
+require_once dirname( __DIR__ ) . '/includes/class-validator-page.php';
 require_once dirname( __DIR__ ) . '/includes/class-xrechnung-builder.php';

@@ -2,8 +2,7 @@
 /**
  * Admin page for eRechnungsAmpel: Validate/Visualize E-Invoices and Plugin Settings.
  *
- * Mounted under WooCommerce -> eRechnungsAmpel when WooCommerce is active,
- * or Tools -> eRechnungsAmpel on standalone WordPress sites.
+ * Disponível em WooCommerce → eRechnungsAmpel.
  *
  * @package ERechnungsAmpel\WooCommerce
  */
@@ -62,7 +61,7 @@ class Validator_Page {
 	 * @return string
 	 */
 	public static function required_capability(): string {
-		return class_exists( '\WooCommerce' ) ? 'manage_woocommerce' : 'manage_options';
+		return 'manage_woocommerce';
 	}
 
 	/**
@@ -71,9 +70,8 @@ class Validator_Page {
 	 * @return void
 	 */
 	public function register_menu(): void {
-		$parent = class_exists( '\WooCommerce' ) ? 'woocommerce' : 'tools.php';
 		add_submenu_page(
-			$parent,
+			'woocommerce',
 			__( 'eRechnungsAmpel', 'erechnungsampel-for-woocommerce' ),
 			__( 'eRechnungsAmpel', 'erechnungsampel-for-woocommerce' ),
 			self::required_capability(),
@@ -122,15 +120,9 @@ class Validator_Page {
 		}
 
 		$candidate_key = isset( $_POST['api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) : '';
-		$candidate_url = isset( $_POST['base_url'] ) ? esc_url_raw( wp_unslash( $_POST['base_url'] ) ) : '';
 		$candidate_key = trim( $candidate_key );
-		$candidate_url = trim( $candidate_url );
-
-		$api_key  = '' !== $candidate_key ? $candidate_key : Settings::get_api_key();
-		$base_url = '' !== $candidate_url ? $candidate_url : (string) Settings::get( 'base_url', Settings::DEFAULT_BASE_URL );
-
-		$client = new Api_Client( $api_key, $base_url );
-		$result = $client->get_account();
+		$client        = new Api_Client( '' !== $candidate_key ? $candidate_key : null );
+		$result        = $client->get_account();
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error(
@@ -298,8 +290,7 @@ class Validator_Page {
 			$active_tab = Settings::has_api_key() ? 'validate' : 'settings';
 		}
 
-		$parent   = class_exists( '\WooCommerce' ) ? 'admin.php' : 'tools.php';
-		$base_url = admin_url( $parent . '?page=' . self::PAGE_SLUG );
+		$base_url = admin_url( 'admin.php?page=' . self::PAGE_SLUG );
 		$has_key  = Settings::has_api_key();
 		$missing  = Settings::missing_seller_fields();
 		$show_bar = ! $has_key || ! empty( $missing );
@@ -338,7 +329,7 @@ class Validator_Page {
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							<?php esc_html_e( 'Get free API key (50 checks/mo) ↗', 'erechnungsampel-for-woocommerce' ); ?>
+							<?php esc_html_e( 'Get a free API key ↗', 'erechnungsampel-for-woocommerce' ); ?>
 						</a>
 					<?php endif; ?>
 				</div>
@@ -351,7 +342,10 @@ class Validator_Page {
 			<?php endforeach; ?>
 
 			<?php if ( $show_bar ) : ?>
-				<ol class="era-steps" aria-label="<?php esc_attr_e( 'Setup progress', 'erechnungsampel-for-woocommerce' ); ?>">
+				<button type="button" class="button-link era-steps-toggle" aria-expanded="false" aria-controls="era-steps" hidden>
+					<?php esc_html_e( 'Setup progress', 'erechnungsampel-for-woocommerce' ); ?>
+				</button>
+				<ol class="era-steps" id="era-steps" aria-label="<?php esc_attr_e( 'Setup progress', 'erechnungsampel-for-woocommerce' ); ?>">
 					<li class="era-step <?php echo $has_key ? 'is-done' : 'is-current'; ?>">
 						<span class="era-step-num" aria-hidden="true"><?php echo $has_key ? '✓' : '1'; ?></span>
 						<div class="era-step-body">
@@ -363,7 +357,7 @@ class Validator_Page {
 									<?php
 									printf(
 										/* translators: 1: opening link to dashboard keys, 2: closing link. */
-										esc_html__( 'Free plan includes 50 checks/month and up to 2 keys — %1$screate key%2$s.', 'erechnungsampel-for-woocommerce' ),
+										esc_html__( 'No credit card required for Free. %1$sCreate an API key%2$s.', 'erechnungsampel-for-woocommerce' ),
 										'<a href="https://erechnungsampel.de/dashboard/keys" target="_blank" rel="noopener noreferrer">',
 										'</a>'
 									);
@@ -448,7 +442,7 @@ class Validator_Page {
 			<div class="era-callout era-callout-warning">
 				<p>
 					<strong><?php esc_html_e( 'API key required:', 'erechnungsampel-for-woocommerce' ); ?></strong>
-					<?php esc_html_e( 'Enter your eRechnungsAmpel API key in Settings to validate invoices with the official KoSIT validator. API access is included from the Free plan (50 checks/month, no credit card).', 'erechnungsampel-for-woocommerce' ); ?>
+					<?php esc_html_e( 'Enter your eRechnungsAmpel API key in Settings to check invoices with the official KoSIT validator. The Free plan includes API access.', 'erechnungsampel-for-woocommerce' ); ?>
 				</p>
 				<p>
 					<a class="button button-primary" href="<?php echo esc_url( $base_url . '&tab=settings' ); ?>">
@@ -675,6 +669,20 @@ class Validator_Page {
 	}
 
 	/**
+	 * A API informa o saldo real. As datas aqui se referem ao cadastro da conta, não à instalação do plugin.
+	 *
+	 * @param int $timestamp Instante atual em segundos Unix.
+	 * @return string
+	 */
+	public static function free_plan_description( int $timestamp ): string {
+		if ( $timestamp < strtotime( '2027-02-01 00:00:00 UTC' ) ) {
+			return __( 'Free includes 15 credits per month and 1 active API key for accounts created on or after 1 January 2027 at 00:00 UTC. For earlier accounts these limits apply from 1 February 2027 at 00:00 UTC.', 'erechnungsampel-for-woocommerce' );
+		}
+
+		return __( 'Free includes 15 credits per month and 1 active API key.', 'erechnungsampel-for-woocommerce' );
+	}
+
+	/**
 	 * Renders the Settings tab (API credentials, Seller EN 16931 profile, WooCommerce opt-in toggles).
 	 *
 	 * @return void
@@ -689,17 +697,21 @@ class Validator_Page {
 			<?php wp_nonce_field( 'erechnungsampel_wc_save_settings', 'erechnungsampel_wc_nonce' ); ?>
 			<input type="hidden" name="erechnungsampel_wc_action" value="save_settings" />
 
-			<div class="era-card">
+			<div class="era-card era-connection">
 				<h2><?php esc_html_e( 'API Connection (eRechnungsAmpel)', 'erechnungsampel-for-woocommerce' ); ?></h2>
 				<p class="description">
 					<?php
 					printf(
 						/* translators: 1: opening link to dashboard, 2: closing link. */
-						esc_html__( 'Create an API key in your %1$seRechnungsAmpel Dashboard%2$s — included from the Free plan (50 checks/month, up to 2 active keys; Starter: 500; Pro: 3,000). Invoice data is processed in Frankfurt and deleted within 30 minutes.', 'erechnungsampel-for-woocommerce' ),
+						esc_html__( 'Create an API key in your %1$seRechnungsAmpel dashboard%2$s. Invoice data is processed in Frankfurt and deleted within 30 minutes.', 'erechnungsampel-for-woocommerce' ),
 						'<a href="https://erechnungsampel.de/dashboard/keys" target="_blank" rel="noopener noreferrer">',
 						'</a>'
 					);
 					?>
+				</p>
+				<p class="description era-plan">
+					<?php echo esc_html( self::free_plan_description( time() ) ); ?>
+					<?php esc_html_e( 'Starter includes 500 credits per month and Pro includes 3,000.', 'erechnungsampel-for-woocommerce' ); ?>
 				</p>
 
 				<table class="form-table" role="presentation">
@@ -732,20 +744,6 @@ class Validator_Page {
 									<?php esc_html_e( 'Remove stored API key', 'erechnungsampel-for-woocommerce' ); ?>
 								</label>
 							<?php endif; ?>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row">
-							<label for="era-base-url"><?php esc_html_e( 'API Base URL', 'erechnungsampel-for-woocommerce' ); ?></label>
-						</th>
-						<td>
-							<input
-								type="url"
-								id="era-base-url"
-								name="settings[base_url]"
-								value="<?php echo esc_attr( (string) $s['base_url'] ); ?>"
-								class="regular-text"
-							/>
 						</td>
 					</tr>
 					<tr>

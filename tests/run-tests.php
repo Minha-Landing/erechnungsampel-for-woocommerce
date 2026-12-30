@@ -9,6 +9,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 use ERechnungsAmpel\WooCommerce\Api_Client;
 use ERechnungsAmpel\WooCommerce\Settings;
+use ERechnungsAmpel\WooCommerce\Validator_Page;
 use ERechnungsAmpel\WooCommerce\XRechnung_Builder;
 
 $passed = 0;
@@ -44,7 +45,7 @@ era_assert( str_contains( $err402->get_error_message(), 'dashboard/billing' ), '
 // 3. Settings::sanitize & missing_seller_fields
 $san = Settings::sanitize(
 	array(
-		'base_url'                  => 'https://api.erechnungsampel.de/',
+		'base_url'                  => 'http://obsolete.example.test/',
 		'language'                  => 'de',
 		'seller_country'            => 'de',
 		'seller_vat_id'             => 'de 123 456 789',
@@ -55,7 +56,7 @@ $san = Settings::sanitize(
 		'auto_generate_completed'   => '',
 	)
 );
-era_assert( 'https://api.erechnungsampel.de' === $san['base_url'], 'Strips trailing slash from base_url' );
+era_assert( ! array_key_exists( 'base_url', $san ), 'Discards API URL submitted with settings' );
 era_assert( 'DE' === $san['seller_country'], 'Normalizes country code to uppercase' );
 era_assert( 'DE123456789' === $san['seller_vat_id'], 'Normalizes seller VAT ID whitespace and case (BR-CO-9)' );
 era_assert( 'DE02120300000000202051' === $san['seller_iban'], 'Normalizes IBAN whitespace and case' );
@@ -198,6 +199,79 @@ era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:ID sche
 era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:ID schemeID="VA">DE987654321</ram:ID>' ), 'Strips spaces from Buyer VAT ID in build_xml' );
 era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:GrandTotalAmount>59.97</ram:GrandTotalAmount>' ), 'Matches exact Bruttopreise GrandTotalAmount (59.97)' );
 era_assert( is_string( $brutto_xml ) && str_contains( $brutto_xml, '<ram:DuePayableAmount>0.00</ram:DuePayableAmount>' ), 'Marks paid order DuePayableAmount as 0.00' );
+
+// 7. O saldo vem da API. A mensagem de transição deve desaparecer na virada UTC.
+$before  = Validator_Page::free_plan_description( strtotime( '2026-12-31 23:59:59 UTC' ) );
+$january = Validator_Page::free_plan_description( strtotime( '2027-01-01 00:00:00 UTC' ) );
+$last    = Validator_Page::free_plan_description( strtotime( '2027-01-31 23:59:59 UTC' ) );
+$after   = Validator_Page::free_plan_description( strtotime( '2027-02-01 00:00:00 UTC' ) );
+era_assert( $before === $january && $last === $january, 'Shows the transition throughout January' );
+era_assert( str_contains( $january, '15 credits per month and 1 active API key' ) && str_contains( $january, '1 January 2027 at 00:00 UTC' ) && str_contains( $january, '1 February 2027 at 00:00 UTC' ), 'Distinguishes both Free cohorts in UTC' );
+era_assert( 'Free includes 15 credits per month and 1 active API key.' === $after, 'Shows the standard Free plan at the February boundary' );
+
+// 8. As respostas são sintéticas. Nenhum teste de unidade usa a rede.
+function era_mock_redirect( string $method, string $url, array $args ): array {
+	$GLOBALS['era_test_requests'][] = array( $method, $url, $args['redirection'] ?? null, $args['sslverify'] ?? null );
+	return array(
+		'response' => array( 'code' => 307 ),
+		'headers'  => array( 'location' => 'https://other.example.test/' ),
+		'body'     => '',
+	);
+}
+function wp_safe_remote_get( string $url, array $args ): array {
+	return era_mock_redirect( 'GET', $url, $args );
+}
+function wp_safe_remote_post( string $url, array $args ): array {
+	return era_mock_redirect( 'POST', $url, $args );
+}
+function wp_remote_retrieve_response_code( array $response ): int {
+	return $response['response']['code'];
+}
+function wp_remote_retrieve_body( array $response ): string {
+	return $response['body'];
+}
+function wp_remote_retrieve_header( array $response, string $key ): string {
+	return $response['headers'][ $key ] ?? '';
+}
+
+$era_test_requests = array();
+$no_key            = ( new Api_Client() )->get_account();
+era_assert( is_wp_error( $no_key ) && 'erechnungsampel_missing_key' === $no_key->get_error_code() && empty( $era_test_requests ), 'Missing key fails locally' );
+$seller_settings = array(
+	'seller_name'             => 'Demo',
+	'auto_generate_completed' => true,
+);
+update_option( Settings::OPTION_SETTINGS, array_merge( $seller_settings, array( 'base_url' => 'https://obsolete.example.test/' ) ) );
+update_option( Settings::OPTION_API_KEY, 'demo' );
+era_assert( ! array_key_exists( 'base_url', Settings::get_all() ), 'Legacy URL ignored before the first admin request' );
+$client = new Api_Client();
+foreach ( array( $client->get_account(), $client->validate( '<Invoice/>' ), $client->visualize( '<Invoice/>' ) ) as $result ) {
+	era_assert( is_wp_error( $result ) && 307 === $result->get_error_data()['status'], 'Rejects HTTP redirects' );
+}
+era_assert(
+	array(
+		array( 'GET', 'https://api.erechnungsampel.de/v1/account', 0, true ),
+		array( 'POST', 'https://api.erechnungsampel.de/v1/validate', 0, true ),
+		array( 'POST', 'https://api.erechnungsampel.de/v1/visualize', 0, true ),
+	) === $era_test_requests,
+	'Uses only the three official HTTPS endpoints with certificate checks and redirects disabled'
+);
+Settings::remove_legacy_api_url();
+Settings::remove_legacy_api_url();
+era_assert( get_option( Settings::OPTION_SETTINGS ) === $seller_settings && 'demo' === Settings::get_api_key(), 'Upgrade removes only the legacy API URL and is idempotent' );
+
+// 9. Conferir os metadados da distribuição e a tradução compilada.
+$root       = dirname( __DIR__ );
+$plugin     = file_get_contents( $root . '/erechnungsampel-for-woocommerce.php' );
+$readme     = file_get_contents( $root . '/readme.txt' );
+$version    = preg_quote( ERECHNUNGSAMPEL_WC_VERSION, '/' );
+$textdomain = 'erechnungsampel-for-woocommerce';
+era_assert( 1 === preg_match( '/^ \* Requires Plugins:\s+woocommerce\s*$/m', $plugin ), 'Declares WooCommerce as a dependency' );
+era_assert( 1 === preg_match( '/^ \* Version:\s+' . $version . '\s*$/m', $plugin ) && 1 === preg_match( '/^Stable tag: ' . $version . '\s*$/m', $readme ) && str_contains( $plugin, "define( 'ERECHNUNGSAMPEL_WC_VERSION', '" . ERECHNUNGSAMPEL_WC_VERSION . "' );" ), 'Release versions match' );
+foreach ( array( 'de_DE', 'de_DE_formal' ) as $locale ) {
+	$mo = file_get_contents( $root . '/languages/' . $textdomain . '-' . $locale . '.mo' );
+	era_assert( str_contains( $mo, $january ) && str_contains( $mo, $after ) && str_contains( $mo, '15 Credits pro Monat und 1 aktiven API-Schlüssel' ) && ! str_contains( $mo, '50 checks/' ), 'Compiled Free translation for ' . $locale );
+}
 
 echo "\nResults: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

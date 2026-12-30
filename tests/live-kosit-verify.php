@@ -224,20 +224,21 @@ foreach ( $scenarios as $name => $payload ) {
 	$ctx = stream_context_create(
 		array(
 			'http' => array(
-				'method'        => 'POST',
-				'header'        => implode(
+				'method'          => 'POST',
+				'follow_location' => 0,
+				'max_redirects'   => 0,
+				'header'          => implode(
 					"\r\n",
 					array(
 						'Authorization: Bearer ' . $api_key,
 						'Content-Type: application/xml',
 						'Accept: application/json',
 						'Accept-Language: de',
-						'User-Agent: eRechnungsAmpel-WooCommerce/1.0.1',
+						'User-Agent: eRechnungsAmpel-WooCommerce/' . ERECHNUNGSAMPEL_WC_VERSION,
 					)
 				),
-				'content'       => $xml,
-				'ignore_errors' => true,
-				'timeout'       => 30,
+				'content'         => $xml,
+				'timeout'         => 30,
 			),
 		)
 	);
@@ -245,7 +246,7 @@ foreach ( $scenarios as $name => $payload ) {
 	$body = @file_get_contents( 'https://api.erechnungsampel.de/v1/validate', false, $ctx );
 	$json = is_string( $body ) ? json_decode( $body, true ) : null;
 	if ( ! is_array( $json ) || ! isset( $json['traffic_light'] ) ) {
-		echo "[FAIL] {$name}: invalid HTTP response: " . substr( (string) $body, 0, 300 ) . "\n";
+		echo "[FAIL] {$name}: invalid HTTP response.\n";
 		$all_ok = false;
 		continue;
 	}
@@ -258,7 +259,7 @@ foreach ( $scenarios as $name => $payload ) {
 	} else {
 		echo "[{$light}] {$name} ({$rules_ver}) — " . count( $violations ) . " violation(s):\n";
 		foreach ( $violations as $v ) {
-			echo "   - [{$v['severity']}] {$v['rule']} ({$v['field']}): " . ( $v['original_message'] ?? $v['message'] ?? '' ) . "\n";
+			echo "   - [{$v['severity']}] {$v['rule']}\n";
 		}
 		$all_ok = false;
 	}

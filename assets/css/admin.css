@@ -102,6 +102,10 @@
 }
 
 /* 3-Step Setup Progress Bar */
+.era-steps-toggle {
+	display: none;
+}
+
 .era-steps {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -548,7 +552,30 @@
 
 @media (max-width: 782px) {
 	.era-hero {
-		padding: 16px;
+		padding: 12px 16px;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+	.era-steps-toggle:not([hidden]) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		gap: 8px;
+	}
+	.era-steps-toggle::before {
+		content: "";
+		width: 7px;
+		height: 7px;
+		margin: 0 4px;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: rotate(-45deg);
+	}
+	.era-steps-toggle[aria-expanded="true"]::before {
+		transform: rotate(45deg);
+	}
+	.era-steps-toggle:not([hidden])[aria-expanded="false"] + .era-steps {
+		display: none;
 	}
 	.era-steps {
 		grid-template-columns: 1fr;
@@ -560,6 +587,13 @@
 	}
 	.era-card {
 		padding: 16px;
+	}
+	.era-connection {
+		display: flex;
+		flex-direction: column;
+	}
+	.era-plan {
+		order: 1;
 	}
 	.era-test-result {
 		display: block;

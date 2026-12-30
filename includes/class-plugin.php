@@ -68,9 +68,7 @@ class Plugin {
 
 		$this->validator_page->init();
 
-		if ( class_exists( '\WooCommerce' ) ) {
-			$this->woocommerce_integration->init();
-		}
+		$this->woocommerce_integration->init();
 	}
 
 	/**
@@ -82,7 +80,6 @@ class Plugin {
 	public function enqueue_admin_assets( string $hook_suffix ): void {
 		$allowed_hooks = array(
 			'woocommerce_page_erechnungsampel-wc',
-			'tools_page_erechnungsampel-wc',
 			'woocommerce_page_wc-orders',
 			'post.php',
 			'post-new.php',
@@ -148,8 +145,7 @@ class Plugin {
 	 * @return array<int, string>
 	 */
 	public function add_action_links( array $links ): array {
-		$parent = class_exists( '\WooCommerce' ) ? 'admin.php' : 'tools.php';
-		$base   = admin_url( $parent . '?page=erechnungsampel-wc' );
+		$base = admin_url( 'admin.php?page=erechnungsampel-wc' );
 
 		$custom = array(
 			'<a href="' . esc_url( $base . '&tab=settings' ) . '">' . esc_html__( 'Settings', 'erechnungsampel-for-woocommerce' ) . '</a>',

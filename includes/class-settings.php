@@ -27,9 +27,15 @@ class Settings {
 	public const OPTION_API_KEY = 'erechnungsampel_wc_api_key';
 
 	/**
-	 * Default API base URL.
+	 * Descarta o endereço configurável das versões anteriores sem alterar os demais dados.
 	 */
-	public const DEFAULT_BASE_URL = 'https://api.erechnungsampel.de';
+	public static function remove_legacy_api_url(): void {
+		$saved = get_option( self::OPTION_SETTINGS, array() );
+		if ( is_array( $saved ) && array_key_exists( 'base_url', $saved ) ) {
+			unset( $saved['base_url'] );
+			update_option( self::OPTION_SETTINGS, $saved );
+		}
+	}
 
 	/**
 	 * Returns default setting values.
@@ -44,7 +50,6 @@ class Settings {
 		$store_zip   = function_exists( 'get_option' ) ? (string) get_option( 'woocommerce_store_postcode', '' ) : '';
 
 		return array(
-			'base_url'                  => self::DEFAULT_BASE_URL,
 			'language'                  => 'de',
 			'seller_name'               => $blog_name,
 			'seller_street'             => $store_addr,
@@ -83,6 +88,7 @@ class Settings {
 			$saved = array();
 		}
 
+		unset( $saved['base_url'] );
 		return array_merge( self::defaults(), $saved );
 	}
 
@@ -166,13 +172,6 @@ class Settings {
 	public static function sanitize( array $input ): array {
 		$defaults = self::defaults();
 		$out      = array();
-
-		$base_url = isset( $input['base_url'] ) ? esc_url_raw( trim( (string) $input['base_url'] ), array( 'https', 'http' ) ) : self::DEFAULT_BASE_URL;
-		$base_url = untrailingslashit( $base_url );
-		if ( '' === $base_url || ! wp_http_validate_url( $base_url ) ) {
-			$base_url = self::DEFAULT_BASE_URL;
-		}
-		$out['base_url'] = $base_url;
 
 		$lang            = isset( $input['language'] ) ? sanitize_key( (string) $input['language'] ) : 'de';
 		$out['language'] = in_array( $lang, array( 'de', 'en' ), true ) ? $lang : 'de';

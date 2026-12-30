@@ -7,6 +7,16 @@
 
 	var cfg = window.erechnungsampelWcAdmin;
 
+	// No celular, mantenha a chave e o teste de conexão na primeira tela.
+	var stepsToggle = document.querySelector('.era-steps-toggle');
+	if (stepsToggle) {
+		stepsToggle.hidden = false;
+		stepsToggle.addEventListener('click', function () {
+			var expanded = stepsToggle.getAttribute('aria-expanded') === 'true';
+			stepsToggle.setAttribute('aria-expanded', String(!expanded));
+		});
+	}
+
 	function formatTemplate(template, args) {
 		return template
 			.replace('%1$s', args[0])
@@ -71,27 +81,53 @@
 	var testBtn = document.getElementById('era-test-connection');
 	var testOut = document.getElementById('era-test-result');
 	if (testBtn && testOut) {
-		testBtn.addEventListener('click', function () {
-			testBtn.disabled = true;
+		var keyInput = document.getElementById('era-api-key');
+		var clearKey = document.querySelector('.era-settings-form [name="clear_api_key"]');
+		var originalPill = document.getElementById('era-header-pill');
+		var activeTest;
+
+		function resetConnectionTest() {
+			if (activeTest) {
+				activeTest.abort();
+				activeTest = null;
+			}
+			var currentPill = document.getElementById('era-header-pill');
+			if (originalPill && currentPill && currentPill !== originalPill) {
+				currentPill.replaceWith(originalPill);
+			}
+			testBtn.disabled = Boolean(clearKey && clearKey.checked);
 			testOut.className = 'era-test-result';
+			testOut.textContent = '';
+		}
+
+		// O resultado só vale para a chave usada no teste.
+		if (keyInput) {
+			keyInput.addEventListener('input', resetConnectionTest);
+		}
+		if (clearKey) {
+			clearKey.addEventListener('change', resetConnectionTest);
+		}
+
+		testBtn.addEventListener('click', function () {
+			resetConnectionTest();
+			var request = new AbortController();
+			activeTest = request;
+			testBtn.disabled = true;
 			testOut.textContent = cfg.i18n.testing;
 
 			var body = new URLSearchParams();
 			body.append('action', 'erechnungsampel_wc_test_connection');
 			body.append('nonce', cfg.nonce);
 
-			var keyInput = document.getElementById('era-api-key');
-			var urlInput = document.getElementById('era-base-url');
 			if (keyInput && keyInput.value.trim() !== '') {
 				body.append('api_key', keyInput.value.trim());
-			}
-			if (urlInput && urlInput.value.trim() !== '') {
-				body.append('base_url', urlInput.value.trim());
 			}
 
 			fetch(cfg.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
+				redirect: 'error',
+				signal: request.signal,
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 				body: body.toString(),
 			})
@@ -99,6 +135,9 @@
 					return resp.json();
 				})
 				.then(function (json) {
+					if (activeTest !== request) {
+						return;
+					}
 					if (json && json.success && json.data) {
 						var planLabel = capitalizePlan(json.data.plan);
 						testOut.className = 'era-test-result is-ok';
@@ -108,10 +147,10 @@
 							String(json.data.tariffs ? json.data.tariffs.validate : 1),
 							String(json.data.tariffs ? json.data.tariffs.visualize : 1),
 						]);
-						var pill = document.getElementById('era-header-pill');
-						if (pill && cfg.i18n.pillTemplate) {
+						if (originalPill && cfg.i18n.pillTemplate) {
+							var pill = document.createElement('span');
+							pill.id = originalPill.id;
 							pill.className = 'era-hero-pill era-hero-pill-connected';
-							pill.textContent = '';
 							var dot = document.createElement('span');
 							dot.className = 'era-dot';
 							dot.setAttribute('aria-hidden', 'true');
@@ -124,6 +163,7 @@
 											.replace('%2$s', String(json.data.credits))
 								)
 							);
+							originalPill.replaceWith(pill);
 						}
 					} else {
 						testOut.className = 'era-test-result is-error';
@@ -134,11 +174,17 @@
 					}
 				})
 				.catch(function () {
+					if (activeTest !== request) {
+						return;
+					}
 					testOut.className = 'era-test-result is-error';
 					testOut.textContent = cfg.i18n.networkError;
 				})
 				.finally(function () {
-					testBtn.disabled = false;
+					if (activeTest === request) {
+						activeTest = null;
+						testBtn.disabled = false;
+					}
 				});
 		});
 	}
@@ -179,6 +225,7 @@
 		fetch(cfg.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
+			redirect: 'error',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 			body: body.toString(),
 		})

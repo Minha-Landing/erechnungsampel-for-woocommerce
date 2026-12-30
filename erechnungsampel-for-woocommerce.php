@@ -3,9 +3,10 @@
  * Plugin Name:       eRechnungsAmpel for WooCommerce
  * Plugin URI:        https://erechnungsampel.de/entwickler
  * Description:       Create EN 16931 XRechnung 3.0 XML invoices from WooCommerce orders, validate XRechnung and ZUGFeRD files with the official KoSIT validator, and render readable PDFs.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.4
  * Requires PHP:      8.1
+ * Requires Plugins:  woocommerce
  * Author:            eRechnungsAmpel
  * Author URI:        https://erechnungsampel.de
  * License:           GPL-2.0-or-later
@@ -13,7 +14,7 @@
  * Text Domain:       erechnungsampel-for-woocommerce
  * Domain Path:       /languages
  * WC requires at least: 8.5
- * WC tested up to:   11.3
+ * WC tested up to:   11.4
  *
  * @package ERechnungsAmpel\WooCommerce
  */
@@ -22,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.1' );
+define( 'ERECHNUNGSAMPEL_WC_VERSION', '1.0.2' );
 define( 'ERECHNUNGSAMPEL_WC_FILE', __FILE__ );
 define( 'ERECHNUNGSAMPEL_WC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ERECHNUNGSAMPEL_WC_URL', plugin_dir_url( __FILE__ ) );
@@ -70,6 +71,23 @@ register_activation_hook( ERECHNUNGSAMPEL_WC_FILE, 'erechnungsampel_wc_activate'
  * @return void
  */
 function erechnungsampel_wc_boot() {
+	add_action( 'admin_init', array( \ERechnungsAmpel\WooCommerce\Settings::class, 'remove_legacy_api_url' ) );
+
+	// O WordPress anterior a 6.5 e instalações já ativas podem não aplicar a dependência.
+	if ( ! class_exists( '\WooCommerce' ) || ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '8.5', '<' ) ) {
+		add_action(
+			'admin_notices',
+			static function () {
+				if ( current_user_can( 'activate_plugins' ) ) {
+					echo '<div class="notice notice-warning"><p>';
+					esc_html_e( 'To use eRechnungsAmpel, install and activate WooCommerce 8.5 or later.', 'erechnungsampel-for-woocommerce' );
+					echo '</p></div>';
+				}
+			}
+		);
+		return;
+	}
+
 	\ERechnungsAmpel\WooCommerce\Plugin::instance()->init();
 }
 add_action( 'plugins_loaded', 'erechnungsampel_wc_boot' );

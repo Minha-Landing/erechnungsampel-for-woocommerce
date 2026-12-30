@@ -2,7 +2,7 @@
 /**
  * HTTP client for the eRechnungsAmpel public API.
  *
- * Uses WordPress HTTP API (wp_remote_get / wp_remote_post) exclusively.
+ * Usa a API HTTP do WordPress apenas no endereço oficial, sem redirecionamentos.
  * Never logs API keys or invoice file contents.
  *
  * @package ERechnungsAmpel\WooCommerce
@@ -24,12 +24,7 @@ class Api_Client {
 	 */
 	public const MAX_INVOICE_BYTES = 10485760;
 
-	/**
-	 * API base URL without trailing slash.
-	 *
-	 * @var string
-	 */
-	private string $base_url;
+	private const API_URL = 'https://api.erechnungsampel.de';
 
 	/**
 	 * Bearer API key.
@@ -49,16 +44,10 @@ class Api_Client {
 	 * Constructor.
 	 *
 	 * @param string|null $api_key  Optional override API key.
-	 * @param string|null $base_url Optional override base URL.
 	 * @param string|null $language Optional override language ('de'|'en').
 	 */
-	public function __construct( ?string $api_key = null, ?string $base_url = null, ?string $language = null ) {
+	public function __construct( ?string $api_key = null, ?string $language = null ) {
 		$this->api_key  = null !== $api_key ? trim( $api_key ) : Settings::get_api_key();
-		$raw_url        = null !== $base_url ? $base_url : (string) Settings::get( 'base_url', Settings::DEFAULT_BASE_URL );
-		$this->base_url = rtrim( trim( $raw_url ), '/' );
-		if ( '' === $this->base_url ) {
-			$this->base_url = Settings::DEFAULT_BASE_URL;
-		}
 		$raw_lang       = null !== $language ? $language : (string) Settings::get( 'language', 'de' );
 		$this->language = in_array( $raw_lang, array( 'de', 'en' ), true ) ? $raw_lang : 'de';
 	}
@@ -121,11 +110,13 @@ class Api_Client {
 			return $guard;
 		}
 
-		$response = wp_remote_get(
-			$this->base_url . '/v1/account',
+		$response = wp_safe_remote_get(
+			self::API_URL . '/v1/account',
 			array(
-				'timeout' => 15,
-				'headers' => $this->base_headers(
+				'redirection' => 0,
+				'sslverify'   => true,
+				'timeout'     => 15,
+				'headers'     => $this->base_headers(
 					array(
 						'Accept' => 'application/json',
 					)
@@ -154,17 +145,19 @@ class Api_Client {
 			return $content_type;
 		}
 
-		$response = wp_remote_post(
-			$this->base_url . '/v1/validate',
+		$response = wp_safe_remote_post(
+			self::API_URL . '/v1/validate',
 			array(
-				'timeout' => 45,
-				'headers' => $this->base_headers(
+				'redirection' => 0,
+				'sslverify'   => true,
+				'timeout'     => 45,
+				'headers'     => $this->base_headers(
 					array(
 						'Content-Type' => $content_type,
 						'Accept'       => 'application/json',
 					)
 				),
-				'body'    => $bytes,
+				'body'        => $bytes,
 			)
 		);
 
@@ -189,17 +182,19 @@ class Api_Client {
 			return $content_type;
 		}
 
-		$response = wp_remote_post(
-			$this->base_url . '/v1/visualize',
+		$response = wp_safe_remote_post(
+			self::API_URL . '/v1/visualize',
 			array(
-				'timeout' => 45,
-				'headers' => $this->base_headers(
+				'redirection' => 0,
+				'sslverify'   => true,
+				'timeout'     => 45,
+				'headers'     => $this->base_headers(
 					array(
 						'Content-Type' => $content_type,
 						'Accept'       => 'application/pdf, application/problem+json',
 					)
 				),
-				'body'    => $bytes,
+				'body'        => $bytes,
 			)
 		);
 
@@ -298,7 +293,7 @@ class Api_Client {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'erechnungsampel_missing_key',
-				__( 'No eRechnungsAmpel API key configured. Enter your API key in the plugin settings (included from the Free plan with 50 checks/month).', 'erechnungsampel-for-woocommerce' )
+				__( 'No API key configured. Enter your eRechnungsAmpel API key in the plugin settings.', 'erechnungsampel-for-woocommerce' )
 			);
 		}
 		return true;
@@ -315,7 +310,7 @@ class Api_Client {
 			array(
 				'Authorization'   => 'Bearer ' . $this->api_key,
 				'Accept-Language' => $this->language,
-				'User-Agent'      => 'eRechnungsAmpel-WooCommerce/' . ( defined( 'ERECHNUNGSAMPEL_WC_VERSION' ) ? ERECHNUNGSAMPEL_WC_VERSION : '1.0.0' ),
+				'User-Agent'      => 'eRechnungsAmpel-WooCommerce/' . ERECHNUNGSAMPEL_WC_VERSION,
 			),
 			$extra
 		);
